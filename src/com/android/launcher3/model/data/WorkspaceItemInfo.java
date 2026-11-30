@@ -106,6 +106,12 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
 
     public int options;
 
+    /**
+     * Serialized deep-shortcut ids selected for a multi-span home screen icon.
+     */
+    @Nullable
+    public String superIconShortcuts;
+
     @Nullable
     private ShortcutInfo mShortcutInfo = null;
 
@@ -118,6 +124,7 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
         title = info.title;
         intent = new Intent(info.intent);
         status = info.status;
+        superIconShortcuts = info.superIconShortcuts;
         personKeys = info.personKeys.clone();
     }
 
@@ -148,6 +155,7 @@ public class WorkspaceItemInfo extends ItemInfoWithIcon {
         writer.put(Favorites.TITLE, title)
                 .put(Favorites.INTENT, getIntent())
                 .put(Favorites.OPTIONS, options)
+                .put(Favorites.SUPER_ICON_SHORTCUTS, superIconShortcuts)
                 .put(Favorites.RESTORED, status);
 
         if (!getMatchingLookupFlag().useLowRes()) {

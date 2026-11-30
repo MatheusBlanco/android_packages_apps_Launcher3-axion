@@ -156,7 +156,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         }
     };
 
-    static void calculateBackgroundBounds(
+    public static void calculateBackgroundBounds(
             DeviceProfile grid,
             int availableSpaceX,
             int availableSpaceY,

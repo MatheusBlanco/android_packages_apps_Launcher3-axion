@@ -1771,10 +1771,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             ItemInfo dragObject, DragPreviewProvider previewProvider, DragOptions dragOptions) {
 
         float iconScale = 1f;
-        if (child instanceof BubbleTextView) {
-            Drawable icon = ((BubbleTextView) child).getIcon();
-            if (icon instanceof FastBitmapDrawable) {
-                iconScale = ((FastBitmapDrawable) icon).getAnimatedScale();
+        if (child instanceof BubbleTextView bubbleTextView) {
+            if (bubbleTextView.isMultiSpan()) {
+                iconScale = bubbleTextView.getSuperIconPressScale();
+            } else {
+                Drawable icon = bubbleTextView.getIcon();
+                if (icon instanceof FastBitmapDrawable) {
+                    iconScale = ((FastBitmapDrawable) icon).getAnimatedScale();
+                }
             }
         }
 
@@ -2003,7 +2007,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         boolean aboveShortcut = Folder.willAccept(dropOverView.getTag())
                 && ((ItemInfo) dropOverView.getTag()).container != CONTAINER_HOTSEAT_PREDICTION;
-        boolean willBecomeShortcut = FolderInfo.willAcceptItemType(info.itemType);
+        boolean willBecomeShortcut = info.spanX <= 1 && info.spanY <= 1
+                && FolderInfo.willAcceptItemType(info.itemType);
 
         return (aboveShortcut && willBecomeShortcut);
     }
@@ -2224,7 +2229,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 ItemInfo item = d.dragInfo;
                 int minSpanX = item.spanX;
                 int minSpanY = item.spanY;
-                if (item.minSpanX > 0 && item.minSpanY > 0) {
+                if ((item instanceof LauncherAppWidgetInfo
+                        || item instanceof PendingAddWidgetInfo)
+                        && item.minSpanX > 0 && item.minSpanY > 0) {
                     minSpanX = item.minSpanX;
                     minSpanY = item.minSpanY;
                 }
@@ -2704,7 +2711,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
             int minSpanX = item.spanX;
             int minSpanY = item.spanY;
-            if (item.minSpanX > 0 && item.minSpanY > 0) {
+            if ((item instanceof LauncherAppWidgetInfo
+                    || item instanceof PendingAddWidgetInfo)
+                    && item.minSpanX > 0 && item.minSpanY > 0) {
                 minSpanX = item.minSpanX;
                 minSpanY = item.minSpanY;
             }
@@ -3082,7 +3091,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (findNearestVacantCell) {
                 int minSpanX = item.spanX;
                 int minSpanY = item.spanY;
-                if (item.minSpanX > 0 && item.minSpanY > 0) {
+                if ((item instanceof LauncherAppWidgetInfo
+                        || item instanceof PendingAddWidgetInfo)
+                        && item.minSpanX > 0 && item.minSpanY > 0) {
                     minSpanX = item.minSpanX;
                     minSpanY = item.minSpanY;
                 }
@@ -3572,6 +3583,58 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         }
         return bestSize;
+    }
+
+    public static boolean isSupportedAppIconSpan(int spanX, int spanY) {
+        return (spanX == 1 && spanY == 1)
+                || (spanX == 2 && spanY == 1)
+                || (spanX == 1 && spanY == 2)
+                || (spanX == 2 && spanY == 2);
+    }
+
+    public List<Point> getAllowedAppIconSizes(BubbleTextView icon) {
+        if (icon == null) return List.of();
+        if (!(icon.getLayoutParams() instanceof CellLayoutLayoutParams lp)) return List.of();
+        if (!(icon.getTag() instanceof WorkspaceItemInfo itemInfo)) return List.of();
+        if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                || itemInfo.container != CONTAINER_DESKTOP) return List.of();
+
+        CellLayout cellLayout = getParentCellLayoutForView(icon);
+        if (cellLayout == null) return List.of();
+
+        Rect resizeBounds = getFolderResizeBounds(cellLayout, lp);
+        List<Point> allowedSizes = new ArrayList<>();
+        int[][] candidates = {{1, 1}, {2, 1}, {1, 2}, {2, 2}};
+        for (int[] candidate : candidates) {
+            int spanX = candidate[0];
+            int spanY = candidate[1];
+            if (lp.getCellX() + spanX <= resizeBounds.right
+                    && lp.getCellY() + spanY <= resizeBounds.bottom) {
+                allowedSizes.add(new Point(spanX, spanY));
+            }
+        }
+        return allowedSizes;
+    }
+
+    public boolean canResizeAppIconTo(
+            BubbleTextView icon,
+            int cellX,
+            int cellY,
+            int spanX,
+            int spanY) {
+        if (icon == null || spanX <= 0 || spanY <= 0) return false;
+        if (!isSupportedAppIconSpan(spanX, spanY)) return false;
+        if (!(icon.getLayoutParams() instanceof CellLayoutLayoutParams lp)) return false;
+        if (!(icon.getTag() instanceof WorkspaceItemInfo itemInfo)) return false;
+        if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                || itemInfo.container != CONTAINER_DESKTOP) return false;
+
+        CellLayout cellLayout = getParentCellLayoutForView(icon);
+        if (cellLayout == null) return false;
+
+        CellAndSpan target = new CellAndSpan(cellX, cellY, spanX, spanY);
+        Rect resizeBounds = getFolderResizeBounds(cellLayout, lp);
+        return isFolderResizeTargetWithinBounds(target, resizeBounds);
     }
 
     public List<Point> getAllowedFolderSizes(FolderIcon folderIcon) {

@@ -588,4 +588,14 @@
     <string name="folder_preview_padding">Outer padding</string>
     <string name="folder_preview_min_gap">Minimum icon spacing</string>
     <string name="folder_settings_dp">%1$d dp</string>
+
+    <!-- Strings for expanded home screen icons -->
+    <string name="super_icon_choose_shortcuts">Choose shortcuts</string>
+    <string name="super_icon_choose_shortcuts_hint">Select up to %1$d shortcuts</string>
+    <string name="super_icon_shortcut_limit">You can select up to %1$d shortcuts</string>
+    <string name="super_icon_no_shortcuts">No shortcuts available for this app</string>
+    <string name="super_icon_save">Save</string>
+    <string name="super_icon_resize">Resize icon</string>
+    <string name="super_icon_frame_name">Resize icon %1$s</string>
+    <string name="super_icon_resized">Icon resized to width %1$d height %2$d</string>
 </resources>

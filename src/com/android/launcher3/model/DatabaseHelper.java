@@ -39,7 +39,6 @@ import androidx.annotation.NonNull;
 import com.android.launcher3.AutoInstallsLayout;
 import com.android.launcher3.AutoInstallsLayout.LayoutParserCallback;
 import com.android.launcher3.BuildConfig;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.Utilities;
@@ -71,7 +70,7 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
      * Represents the schema of the database. Changes in scheme need not be backwards compatible.
      * When increasing the scheme version, ensure that downgrade_schema.json is updated
      */
-    public static final int SCHEMA_VERSION = Flags.enableLauncherIconShapes() ? 34 : 32;
+    public static final int SCHEMA_VERSION = 35;
     private static final String TAG = "DatabaseHelper";
     private static final boolean LOGD = false;
 
@@ -277,6 +276,14 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
             }
             // Fall through
             case 34: {
+                if (newVersion <= 34) {
+                    return;
+                }
+                if (!addTextColumn(db, Favorites.SUPER_ICON_SHORTCUTS)) {
+                    break;
+                }
+            }
+            case 35: {
                 // DB Upgraded successfully
                 return;
             }
@@ -438,6 +445,17 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
         try (SQLiteTransaction t = new SQLiteTransaction(db)) {
             db.execSQL("ALTER TABLE favorites ADD COLUMN "
                     + columnName + " INTEGER NOT NULL DEFAULT " + defaultValue + ";");
+            t.commit();
+        } catch (SQLException ex) {
+            Log.e(TAG, ex.getMessage(), ex);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean addTextColumn(SQLiteDatabase db, String columnName) {
+        try (SQLiteTransaction t = new SQLiteTransaction(db)) {
+            db.execSQL("ALTER TABLE favorites ADD COLUMN " + columnName + " TEXT;");
             t.commit();
         } catch (SQLException ex) {
             Log.e(TAG, ex.getMessage(), ex);

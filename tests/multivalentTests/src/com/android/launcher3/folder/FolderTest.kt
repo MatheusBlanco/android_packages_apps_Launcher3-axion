@@ -177,6 +177,25 @@ class FolderTest {
     }
 
     @Test
+    fun `Multi-span icons cannot be dropped into a folder`() {
+        for ((spanX, spanY) in listOf(2 to 1, 1 to 2, 2 to 2)) {
+            val itemInfo = ItemInfo().apply {
+                itemType = ITEM_TYPE_APPLICATION
+                this.spanX = spanX
+                this.spanY = spanY
+            }
+            assertFalse(Folder.willAccept(itemInfo))
+        }
+
+        val singleCellItem = ItemInfo().apply {
+            itemType = ITEM_TYPE_APPLICATION
+            spanX = 1
+            spanY = 1
+        }
+        assertTrue(Folder.willAccept(singleCellItem))
+    }
+
+    @Test
     fun `We should not animate open if items is null or less than or equal to 1`() {
         folder.mInfo = Mockito.mock(FolderInfo::class.java)
         val shouldAnimateOpenResult = folder.shouldAnimateOpen(null)

@@ -326,6 +326,12 @@ public class LauncherSettings {
          */
         public static final String APPWIDGET_SOURCE = "appWidgetSource";
 
+        /**
+         * Serialized list of deep-shortcut ids selected for an expanded home screen app icon.
+         * <p>Type: TEXT</p>
+         */
+        public static final String SUPER_ICON_SHORTCUTS = "superIconShortcuts";
+
         public static void addTableToDb(SQLiteDatabase db, long myProfileId, boolean optional) {
             addTableToDb(db, myProfileId, optional, TABLE_NAME);
         }
@@ -359,6 +365,7 @@ public class LauncherSettings {
             columnsToTypes.put(RANK, "INTEGER NOT NULL DEFAULT 0");
             columnsToTypes.put(OPTIONS, "INTEGER NOT NULL DEFAULT 0");
             columnsToTypes.put(APPWIDGET_SOURCE, "INTEGER NOT NULL DEFAULT -1");
+            columnsToTypes.put(SUPER_ICON_SHORTCUTS, "TEXT");
             return columnsToTypes;
         }
 

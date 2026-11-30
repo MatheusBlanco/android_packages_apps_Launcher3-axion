@@ -44,14 +44,18 @@ import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_TASKBAR_AP
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.icu.text.MessageFormat;
@@ -64,13 +68,17 @@ import android.text.TextUtils.TruncateAt;
 import android.text.style.ImageSpan;
 import android.util.AttributeSet;
 import android.util.Log;
+import android.util.Pair;
 import android.util.Property;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.SoundEffectConstants;
 import android.view.View;
 import android.view.ViewDebug;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
@@ -87,11 +95,13 @@ import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.graphics.PreloadIconDelegate;
 import com.android.launcher3.graphics.ThemeManager;
+import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.BitmapInfo.DrawableCreationFlags;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.icons.DotRenderer.IconShapeInfo;
 import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.icons.IconCache.ItemInfoUpdateReceiver;
+import com.android.launcher3.icons.LauncherIcons;
 import com.android.launcher3.icons.PlaceHolderDrawableDelegate;
 import com.android.launcher3.icons.cache.CacheLookupFlag;
 import com.android.launcher3.model.data.AppInfo;
@@ -103,6 +113,8 @@ import com.android.launcher3.popup.PoppableType;
 import com.android.launcher3.popup.Popup;
 import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.search.StringMatcherUtility;
+import com.android.launcher3.shortcuts.SuperIconShortcutHelper;
+import com.android.launcher3.touch.ItemClickHandler;
 import com.android.launcher3.util.CancellableTask;
 import com.android.launcher3.util.IntArray;
 import com.android.launcher3.util.MultiTranslateDelegate;
@@ -111,9 +123,11 @@ import com.android.launcher3.util.ShortcutUtil;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.FloatingIconViewCompanion;
+import com.android.launcher3.widget.RoundedCornerEnforcement;
 
 import java.text.NumberFormat;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -261,6 +275,28 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private boolean mHighResUpdateInProgress = false;
 
+    @Nullable private AdaptiveIconDrawable mSuperIconAdaptiveDrawable;
+    @Nullable private Drawable mSuperIconBadge;
+    private int mSuperIconBackgroundColor = 0;
+    private boolean mIsLoadingSuperIcon = false;
+    private boolean mSuperIconLoadAttempted = false;
+    private boolean mSuperIconLoadedWithTheme = false;
+    @Nullable private List<WorkspaceItemInfo> mSuperIconShortcuts;
+    private final HashMap<WorkspaceItemInfo, FastBitmapDrawable> mThemedShortcutDrawables =
+            new HashMap<>();
+    private boolean mIsLoadingShortcuts = false;
+    private final RectF[] mSlotBounds =
+            new RectF[]{new RectF(), new RectF(), new RectF(), new RectF()};
+    private final float[] mSlotPressScales = new float[]{1.0f, 1.0f, 1.0f, 1.0f};
+    private final ValueAnimator[] mSlotPressAnimators = new ValueAnimator[4];
+    private int mActivePressedSlot = -1;
+    private int mLastClickedSlot = -1;
+    private boolean mIsDrawingDragView = false;
+    private float mSuperIconPressScale = 1.0f;
+    @Nullable private ValueAnimator mSuperIconPressAnimator;
+    private static final Interpolator OOS_PRESS_INTERPOLATOR =
+            new PathInterpolator(0.4f, 0.0f, 0.2f, 1.0f);
+
     public BubbleTextView(Context context) {
         this(context, null, 0);
     }
@@ -395,6 +431,17 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             mIconLoadRequest.cancel();
             mIconLoadRequest = null;
         }
+        mSuperIconAdaptiveDrawable = null;
+        mSuperIconBadge = null;
+        mSuperIconBackgroundColor = 0;
+        mSuperIconLoadAttempted = false;
+        mIsLoadingSuperIcon = false;
+        mSuperIconShortcuts = null;
+        mThemedShortcutDrawables.clear();
+        mIsLoadingShortcuts = false;
+        mActivePressedSlot = -1;
+        mLastClickedSlot = -1;
+        resetSuperIconPressState();
         // Reset any shifty arrangements in case animation is disrupted.
         setPivotY(0);
         setAlpha(1);
@@ -436,11 +483,15 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @UiThread
     public void applyFromWorkspaceItem(WorkspaceItemInfo info) {
-        applyIconAndLabel(info);
         setItemInfo(info);
+        applyIconAndLabel(info);
 
         applyDotState(info, false /* animate */);
         setDownloadStateContentDescription(info, info.getProgressLevel());
+        if (isMultiSpan()) {
+            loadSuperIconDrawableIfNecessary();
+            loadSuperIconShortcutsIfNecessary();
+        }
     }
 
     @UiThread
@@ -460,14 +511,17 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      */
     @UiThread
     public void applyFromItemInfoWithIcon(ItemInfoWithIcon info) {
-        applyIconAndLabel(info);
-        // We don't need to check the info since it's not a WorkspaceItemInfo
         setItemInfo(info);
+        applyIconAndLabel(info);
 
         // Verify high res immediately
         verifyHighRes();
 
         setDownloadStateContentDescription(info, info.getProgressLevel());
+        if (isMultiSpan()) {
+            loadSuperIconDrawableIfNecessary();
+            loadSuperIconShortcutsIfNecessary();
+        }
     }
 
     /**
@@ -553,12 +607,29 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private void setNonPendingIcon(ItemInfoWithIcon info) {
+        mSuperIconAdaptiveDrawable = null;
+        mSuperIconBadge = null;
+        mSuperIconBackgroundColor = 0;
+        mSuperIconLoadAttempted = false;
+        mIsLoadingSuperIcon = false;
+        List<WorkspaceItemInfo> cached =
+                SuperIconShortcutHelper.getCachedShortcuts(info);
+        mSuperIconShortcuts = cached == null || cached.isEmpty()
+                ? null : SuperIconShortcutHelper.resolveSelectedShortcuts(info, cached);
+        mIsLoadingShortcuts = false;
+        mActivePressedSlot = -1;
+        mLastClickedSlot = -1;
+
         FastBitmapDrawable iconDrawable =
                 info.newIcon(getContext(), getIconCreationFlagsForInfo(info));
         if (mIsShowingMinimalPopup) {
             iconDrawable.setAnimationEnabled(false);
         }
         setIcon(iconDrawable);
+        if (isMultiSpan()) {
+            loadSuperIconDrawableIfNecessary();
+            loadSuperIconShortcutsIfNecessary();
+        }
     }
 
     /**
@@ -730,6 +801,43 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 && shouldIgnoreTouchDown(event.getX(), event.getY())) {
             return false;
         }
+
+        if (hasQuickFunctions()) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> {
+                    mActivePressedSlot = getSlotAt(event.getX(), event.getY());
+                    mLastClickedSlot = mActivePressedSlot;
+                    if (mActivePressedSlot >= 0) {
+                        animateSlotPress(mActivePressedSlot, true);
+                    }
+                }
+                case MotionEvent.ACTION_MOVE -> {
+                    if (mActivePressedSlot >= 0) {
+                        int currentSlot = getSlotAt(event.getX(), event.getY());
+                        if (currentSlot != mActivePressedSlot) {
+                            animateSlotPress(mActivePressedSlot, false);
+                            mActivePressedSlot = -1;
+                            mLastClickedSlot = -1;
+                        }
+                    }
+                }
+                case MotionEvent.ACTION_UP -> {
+                    if (mActivePressedSlot >= 0) {
+                        mLastClickedSlot = mActivePressedSlot;
+                        animateSlotPress(mActivePressedSlot, false);
+                        mActivePressedSlot = -1;
+                    }
+                }
+                case MotionEvent.ACTION_CANCEL -> {
+                    if (mActivePressedSlot >= 0) {
+                        animateSlotPress(mActivePressedSlot, false);
+                        mActivePressedSlot = -1;
+                    }
+                    mLastClickedSlot = -1;
+                }
+            }
+        }
+
         if (isLongClickable()) {
             super.onTouchEvent(event);
             mLongPressHelper.onTouchEvent(event);
@@ -740,10 +848,86 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
     }
 
+    @Override
+    public boolean performClick() {
+        if (hasQuickFunctions() && mLastClickedSlot > 0) {
+            int slot = mLastClickedSlot;
+            mLastClickedSlot = -1;
+            int shortcutIndex = slot - 1;
+            if (mSuperIconShortcuts != null && shortcutIndex < mSuperIconShortcuts.size()) {
+                WorkspaceItemInfo shortcutItem = mSuperIconShortcuts.get(shortcutIndex);
+                Launcher launcher = Launcher.getLauncher(getContext());
+                if (launcher != null) {
+                    playSoundEffect(SoundEffectConstants.CLICK);
+                    ItemClickHandler.onClickAppShortcut(this, shortcutItem, launcher);
+                    return true;
+                }
+            }
+        }
+        mLastClickedSlot = -1;
+        return super.performClick();
+    }
+
+    @Override
+    public boolean performLongClick() {
+        mLastClickedSlot = -1;
+        if (mActivePressedSlot >= 0) {
+            animateSlotPress(mActivePressedSlot, false);
+            mActivePressedSlot = -1;
+        }
+        return super.performLongClick();
+    }
+
+    public boolean hasQuickFunctions() {
+        if (!isMultiSpan() || mSuperIconShortcuts == null || mSuperIconShortcuts.isEmpty()) {
+            return false;
+        }
+        int spanX = getSpanX();
+        int spanY = getSpanY();
+        return (spanX == 2 && spanY == 1) || (spanX == 1 && spanY == 2)
+                || (spanX == 2 && spanY == 2);
+    }
+
+    private int getSlotAt(float x, float y) {
+        if (!hasQuickFunctions()) return -1;
+        int count = getVisibleShortcutCount();
+        for (int i = 0; i <= count; i++) {
+            RectF bounds = new RectF();
+            getSlotBounds(i, bounds);
+            if (bounds.contains(x, y)) return i;
+        }
+        return -1;
+    }
+
+    private void animateSlotPress(int slotIndex, boolean pressed) {
+        if (slotIndex < 0 || slotIndex >= mSlotPressScales.length) return;
+        float targetScale = pressed ? 0.92f : 1.0f;
+        if (mSlotPressAnimators[slotIndex] != null) {
+            mSlotPressAnimators[slotIndex].cancel();
+        }
+        mSlotPressAnimators[slotIndex] = ValueAnimator.ofFloat(
+                mSlotPressScales[slotIndex], targetScale);
+        mSlotPressAnimators[slotIndex].setDuration(pressed ? 120 : 180);
+        mSlotPressAnimators[slotIndex].setInterpolator(OOS_PRESS_INTERPOLATOR);
+        final int index = slotIndex;
+        mSlotPressAnimators[slotIndex].addUpdateListener(anim -> {
+            mSlotPressScales[index] = (float) anim.getAnimatedValue();
+            invalidate();
+        });
+        mSlotPressAnimators[slotIndex].start();
+    }
+
+    private int dpToPx(float dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
     /**
      * Returns true if the touch down at the provided position be ignored
      */
     protected boolean shouldIgnoreTouchDown(float x, float y) {
+        if (isMultiSpan()) {
+            return x < 0 || y < 0 || x > getWidth() || y > getHeight();
+        }
         if (mDisplay == DISPLAY_TASKBAR) {
             // Allow touching within padding on taskbar, given icon sizes are smaller.
             return false;
@@ -785,9 +969,20 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (isMultiSpan() && mSuperIconAdaptiveDrawable == null && !mIsLoadingSuperIcon) {
+            loadSuperIconDrawableIfNecessary();
+        }
+    }
+
+    @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         checkForEllipsis();
+        if (isMultiSpan() && mSuperIconAdaptiveDrawable == null && !mIsLoadingSuperIcon) {
+            loadSuperIconDrawableIfNecessary();
+        }
     }
 
     @Override
@@ -852,15 +1047,620 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @SuppressWarnings("wrongcall")
     protected void drawWithoutDot(Canvas canvas) {
+        if (isMultiSpan()) {
+            drawMultiSpanSuperIcon(canvas);
+            drawMultiSpanLabel(canvas);
+            return;
+        }
         super.onDraw(canvas);
     }
 
     @Override
     public void onDraw(Canvas canvas) {
+        if (isMultiSpan()) {
+            drawMultiSpanSuperIcon(canvas);
+            drawMultiSpanLabel(canvas);
+            drawDotIfNecessary(canvas);
+            drawSelectionIndicatorIfNecessary(canvas);
+            return;
+        }
         super.onDraw(canvas);
         drawDotIfNecessary(canvas);
         drawRunningAppIndicatorIfNecessary(canvas);
         drawSelectionIndicatorIfNecessary(canvas);
+    }
+
+    public void onResizeChanged() {
+        resetSuperIconPressState();
+        if (mIcon != null && mIconSize > 0) {
+            mIcon.setBounds(0, 0, mIconSize, mIconSize);
+        }
+        applyCompoundDrawables(getIconOrTransparentColor());
+        if (isMultiSpan()) {
+            loadSuperIconDrawableIfNecessary();
+            loadSuperIconShortcutsIfNecessary();
+        }
+        requestLayout();
+        invalidate();
+    }
+
+    private void resetSuperIconPressState() {
+        if (mSuperIconPressAnimator != null) {
+            mSuperIconPressAnimator.cancel();
+        }
+        mSuperIconPressScale = 1.0f;
+        for (int i = 0; i < mSlotPressScales.length; i++) {
+            if (mSlotPressAnimators[i] != null) {
+                mSlotPressAnimators[i].cancel();
+            }
+            mSlotPressScales[i] = 1.0f;
+        }
+    }
+
+    @Nullable
+    public AdaptiveIconDrawable getSuperIconAdaptiveDrawable() {
+        return mSuperIconAdaptiveDrawable;
+    }
+
+    @Nullable
+    public Drawable getSuperIconBadge() {
+        return mSuperIconBadge;
+    }
+
+    public boolean isMultiSpan() {
+        if (mDisplay != DISPLAY_WORKSPACE || mLayoutHorizontal) return false;
+        return getSpanX() > 1 || getSpanY() > 1;
+    }
+
+    public int getSpanX() {
+        if (getLayoutParams() instanceof com.android.launcher3.celllayout.CellLayoutLayoutParams lp) {
+            return Math.max(1, lp.cellHSpan);
+        }
+        if (getTag() instanceof ItemInfo itemInfo) {
+            return Math.max(1, itemInfo.spanX);
+        }
+        return 1;
+    }
+
+    public int getSpanY() {
+        if (getLayoutParams() instanceof com.android.launcher3.celllayout.CellLayoutLayoutParams lp) {
+            return Math.max(1, lp.cellVSpan);
+        }
+        if (getTag() instanceof ItemInfo itemInfo) {
+            return Math.max(1, itemInfo.spanY);
+        }
+        return 1;
+    }
+
+    public Rect getMultiSpanBackgroundBounds() {
+        Rect outBounds = new Rect();
+        int spanX = getSpanX();
+        int spanY = getSpanY();
+        if (spanX <= 1 && spanY <= 1) {
+            getIconBounds(outBounds);
+            return outBounds;
+        }
+
+        int availableSpaceX = getWidth() > 0 ? getWidth() : getMeasuredWidth();
+        int availableSpaceY = getHeight() > 0 ? getHeight() : getMeasuredHeight();
+        int labelSpace = getMultiSpanLabelHeight() + getMultiSpanLabelGap();
+
+        int borderX = mDeviceProfile.getWorkspaceIconProfile()
+                .getCellLayoutBorderSpacePx().x;
+        int borderY = mDeviceProfile.getWorkspaceIconProfile()
+                .getCellLayoutBorderSpacePx().y;
+        int cellWidth = Math.max(1,
+                (availableSpaceX - (spanX - 1) * borderX) / spanX);
+        int cellHeight = mDeviceProfile.getWorkspaceIconProfile().getCellSize().y;
+        int iconLeftInCell = Math.max(0, (cellWidth - mIconSize) / 2);
+        int folderWidth = spanX == 1
+                ? Math.min(mIconSize, availableSpaceX)
+                : Math.max(mIconSize, availableSpaceX - 2 * iconLeftInCell);
+
+        int cellYPadding = mDeviceProfile.getWorkspaceIconProfile().getCellYPaddingPx();
+        int cellContentHeight = mDeviceProfile.getWorkspaceIconProfile().getCellHeightPx();
+        int iconTopInCell = shouldShowLabel()
+                ? (cellYPadding >= 0 ? cellYPadding
+                        : Math.max(0, (cellHeight - cellContentHeight) / 2))
+                : Math.max(0, (cellHeight - mIconSize) / 2);
+
+        int cardWidth;
+        int cardHeight;
+        int left;
+        int top;
+        if (spanY == 1) {
+            cardWidth = folderWidth;
+            cardHeight = Math.min(mIconSize, availableSpaceY);
+        } else {
+            cardWidth = folderWidth;
+            int folderHeight = (spanY - 1) * (cellHeight + borderY) + mIconSize;
+            cardHeight = Math.min(folderHeight,
+                    Math.max(mIconSize, availableSpaceY - labelSpace));
+        }
+        int maxTop = availableSpaceY - cardHeight - labelSpace;
+        top = Math.max(0, Math.min(iconTopInCell, maxTop));
+        left = Math.max(0, (availableSpaceX - cardWidth) / 2);
+
+        outBounds.set(left, top, left + cardWidth, top + cardHeight);
+        return outBounds;
+    }
+
+    public float getIconBackgroundCornerRadius() {
+        Rect bgBounds = getMultiSpanBackgroundBounds();
+        float radius = RoundedCornerEnforcement.computeEnforcedRadius(getContext());
+        if (radius <= 0) {
+            radius = 24f * getResources().getDisplayMetrics().density;
+        }
+        return Math.min(radius, Math.min(bgBounds.width(), bgBounds.height()) / 2f);
+    }
+
+    public void getIconBackgroundPath(Path outPath) {
+        outPath.reset();
+        Rect bgBounds = getMultiSpanBackgroundBounds();
+        float radius = getIconBackgroundCornerRadius();
+        outPath.addRoundRect(new RectF(bgBounds), radius, radius, Path.Direction.CW);
+    }
+
+    public float getSuperIconPressScale() {
+        return hasQuickFunctions() ? 1.0f : mSuperIconPressScale;
+    }
+
+    @Override
+    public void setPressed(boolean pressed) {
+        super.setPressed(pressed);
+        if (!isMultiSpan() || hasQuickFunctions()) return;
+        float targetScale = pressed ? 0.96f : 1.0f;
+        if (mSuperIconPressAnimator != null) {
+            mSuperIconPressAnimator.cancel();
+        }
+        mSuperIconPressAnimator = ValueAnimator.ofFloat(mSuperIconPressScale, targetScale);
+        mSuperIconPressAnimator.setDuration(pressed ? 120 : 180);
+        mSuperIconPressAnimator.setInterpolator(OOS_PRESS_INTERPOLATOR);
+        mSuperIconPressAnimator.addUpdateListener(anim -> {
+            mSuperIconPressScale = (float) anim.getAnimatedValue();
+            invalidate();
+        });
+        mSuperIconPressAnimator.start();
+    }
+
+    private boolean isMonetThemeActive() {
+        return shouldUseTheme()
+                && ThemeManager.INSTANCE.get(getContext()).isIconThemeEnabled();
+    }
+
+    public void loadSuperIconDrawableIfNecessary() {
+        if (!isMultiSpan() || mIsLoadingSuperIcon || mSuperIconLoadAttempted
+                || mSuperIconAdaptiveDrawable != null) {
+            return;
+        }
+        if (!(getTag() instanceof ItemInfo itemInfo)) return;
+        final ItemInfoWithIcon iconInfo =
+                itemInfo instanceof ItemInfoWithIcon info ? info : null;
+        mIsLoadingSuperIcon = true;
+        Rect bgBounds = getMultiSpanBackgroundBounds();
+        final int width = bgBounds.width() > 0 ? bgBounds.width() : mIconSize;
+        final int height = bgBounds.height() > 0 ? bgBounds.height() : mIconSize;
+        final boolean useTheme = isMonetThemeActive();
+        final Context context = getContext();
+        com.android.launcher3.util.Executors.MODEL_EXECUTOR.getHandler()
+                .postAtFrontOfQueue(() -> {
+                    Pair<AdaptiveIconDrawable, Drawable> fullDrawable = null;
+                    try {
+                        fullDrawable = Utilities.getFullDrawable(
+                                ActivityContext.lookupContext(context), itemInfo,
+                                width, height, useTheme);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error loading drawable for expanded icon", e);
+                    }
+                    final Pair<AdaptiveIconDrawable, Drawable> result = fullDrawable;
+                    final int appColor = getSuperIconBackgroundColor(
+                            result == null ? null : result.first, iconInfo);
+                    post(() -> {
+                        mIsLoadingSuperIcon = false;
+                        mSuperIconLoadAttempted = true;
+                        mSuperIconBackgroundColor = appColor;
+                        if (result != null && result.first != null) {
+                            mSuperIconAdaptiveDrawable = result.first;
+                            mSuperIconBadge = result.second;
+                        }
+                        mSuperIconLoadedWithTheme = useTheme;
+                        invalidate();
+                    });
+                });
+    }
+
+    private static int getSuperIconBackgroundColor(
+            @Nullable AdaptiveIconDrawable icon, @Nullable ItemInfoWithIcon info) {
+        if (icon != null) {
+            Drawable background = icon.getBackground();
+            int color = sampleDrawableColor(background);
+            if (Color.alpha(color) == 255) return color;
+        }
+        return info == null ? 0xFF2B2B2B : SuperIconGlyphRenderer.getAppColor(info);
+    }
+
+    private static int sampleDrawableColor(@Nullable Drawable drawable) {
+        if (drawable == null) return Color.TRANSPARENT;
+        try {
+            if (drawable instanceof ColorDrawable colorDrawable) {
+                return colorDrawable.getColor();
+            }
+            Bitmap bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            Rect previous = new Rect(drawable.getBounds());
+            drawable.setBounds(0, 0, 4, 4);
+            drawable.draw(canvas);
+            drawable.setBounds(previous);
+            int color = bitmap.getPixel(2, 2);
+            bitmap.recycle();
+            return color;
+        } catch (Exception e) {
+            return Color.TRANSPARENT;
+        }
+    }
+
+    public void loadSuperIconShortcutsIfNecessary() {
+        if (!isMultiSpan()) return;
+        if (mSuperIconShortcuts != null || mIsLoadingShortcuts) return;
+        if (!(getTag() instanceof ItemInfo itemInfo)) return;
+        List<String> selectedIds = SuperIconShortcutHelper.getSelectedShortcutIds(itemInfo);
+        if (selectedIds.isEmpty()) return;
+
+        List<WorkspaceItemInfo> cached = SuperIconShortcutHelper.getCachedShortcuts(itemInfo);
+        if (cached != null) {
+            List<WorkspaceItemInfo> resolved =
+                    SuperIconShortcutHelper.resolveSelectedShortcuts(itemInfo, cached);
+            if (!resolved.isEmpty()) mSuperIconShortcuts = resolved;
+            return;
+        }
+
+        mIsLoadingShortcuts = true;
+        SuperIconShortcutHelper.loadShortcutsForApp(getContext(), itemInfo, shortcuts -> {
+            mIsLoadingShortcuts = false;
+            if (getTag() != itemInfo) return;
+            List<WorkspaceItemInfo> resolved =
+                    SuperIconShortcutHelper.resolveSelectedShortcuts(itemInfo, shortcuts);
+            if (!resolved.isEmpty()) {
+                mSuperIconShortcuts = resolved;
+                invalidate();
+            }
+        });
+    }
+
+    public void setSuperIconShortcuts(@Nullable List<WorkspaceItemInfo> shortcuts) {
+        mSuperIconShortcuts = shortcuts == null || shortcuts.isEmpty() ? null : shortcuts;
+        mThemedShortcutDrawables.clear();
+        mIsLoadingShortcuts = false;
+        requestLayout();
+        invalidate();
+    }
+
+    private int getMultiSpanLabelHeight() {
+        if (!shouldShowLabel()) return 0;
+        if (getLayout() != null && getLayout().getHeight() > 0) {
+            return getLayout().getHeight();
+        }
+        Paint.FontMetrics fm = getPaint().getFontMetrics();
+        return (int) Math.ceil(fm.bottom - fm.top) * getCellSpecMaxTextLineCount();
+    }
+
+    private int getMultiSpanLabelGap() {
+        return Math.round(4 * getResources().getDisplayMetrics().density);
+    }
+
+    protected void drawMultiSpanSuperIcon(Canvas canvas) {
+        if (!mIsIconVisible) return;
+        Rect bgBounds = getMultiSpanBackgroundBounds();
+        RectF bgRectF = new RectF(bgBounds);
+        float radius = getIconBackgroundCornerRadius();
+
+        canvas.save();
+        if (!hasQuickFunctions() && mSuperIconPressScale != 1.0f) {
+            canvas.scale(mSuperIconPressScale, mSuperIconPressScale,
+                    bgRectF.centerX(), bgRectF.centerY());
+        }
+        Path clipPath = new Path();
+        clipPath.addRoundRect(bgRectF, radius, radius, Path.Direction.CW);
+        canvas.clipPath(clipPath);
+
+        boolean useTheme = isMonetThemeActive();
+        if (mSuperIconLoadedWithTheme != useTheme) {
+            mSuperIconAdaptiveDrawable = null;
+            mSuperIconBadge = null;
+            mSuperIconBackgroundColor = 0;
+            mThemedShortcutDrawables.clear();
+            mSuperIconLoadAttempted = false;
+            mIsLoadingSuperIcon = false;
+        }
+        if (mSuperIconAdaptiveDrawable == null && !mIsLoadingSuperIcon
+                && !mSuperIconLoadAttempted) {
+            loadSuperIconDrawableIfNecessary();
+        }
+        if (mSuperIconShortcuts == null && !mIsLoadingShortcuts) {
+            loadSuperIconShortcutsIfNecessary();
+        }
+
+        drawSuperIconBackground(canvas, bgRectF, radius);
+        if (hasQuickFunctions()) {
+            drawQuickFunctionsContent(canvas);
+        } else {
+            Rect mainBounds = new Rect();
+            getMainGlyphBounds(mainBounds);
+            drawMainGlyph(canvas, mainBounds);
+        }
+        drawSuperIconBadge(canvas);
+        canvas.restore();
+    }
+
+    private int getVisibleShortcutCount() {
+        if (mSuperIconShortcuts == null || !(getTag() instanceof ItemInfo info)) return 0;
+        return Math.min(SuperIconShortcutHelper.getMaxShortcutCount(info),
+                mSuperIconShortcuts.size());
+    }
+
+    private void getSuperIconContentBounds(Rect outBounds) {
+        Rect card = getMultiSpanBackgroundBounds();
+        int padding = Math.round(Math.min(card.width(), card.height()) * 0.06f);
+        outBounds.set(card);
+        outBounds.inset(padding, padding);
+    }
+
+    private void getMainGlyphBounds(Rect outBounds) {
+        Rect content = new Rect();
+        getSuperIconContentBounds(content);
+        int spanX = getSpanX();
+        int spanY = getSpanY();
+        int shortcutCount = getVisibleShortcutCount();
+        if (shortcutCount <= 0) {
+            int maxSize = Math.min(content.width(), content.height());
+            int size = (spanX == 2 && spanY == 2) ? maxSize : Math.min(mIconSize, maxSize);
+            int left = content.centerX() - size / 2;
+            int top = content.centerY() - size / 2;
+            outBounds.set(left, top, left + size, top + size);
+            return;
+        }
+
+        if (spanX == 2 && spanY == 2) {
+            int cellWidth = content.width() / 2;
+            int cellHeight = content.height() / 2;
+            int column = mIsRtl ? 1 : 0;
+            int cellLeft = content.left + column * cellWidth;
+            int size = Math.min(cellWidth, cellHeight);
+            int left = cellLeft + (cellWidth - size) / 2;
+            int top = content.top + (cellHeight - size) / 2;
+            outBounds.set(left, top, left + size, top + size);
+        } else if (spanX == 2 && spanY == 1) {
+            int cell = Math.min(content.height(), content.width());
+            int left = mIsRtl ? content.right - cell : content.left;
+            outBounds.set(left, content.top, left + cell, content.top + cell);
+        } else {
+            int cell = Math.min(content.width(), content.height());
+            outBounds.set(content.left, content.top, content.left + cell,
+                    content.top + cell);
+        }
+    }
+
+    private void getShortcutSlotBounds(int shortcutIndex, RectF outBounds) {
+        Rect content = new Rect();
+        getSuperIconContentBounds(content);
+        int spanX = getSpanX();
+        int spanY = getSpanY();
+        int count = getVisibleShortcutCount();
+
+        if (spanX == 2 && spanY == 2) {
+            int cellWidth = content.width() / 2;
+            int cellHeight = content.height() / 2;
+            int row;
+            int column;
+            switch (shortcutIndex) {
+                case 0 -> {
+                    row = 0;
+                    column = 1;
+                }
+                case 1 -> {
+                    row = 1;
+                    column = 0;
+                }
+                default -> {
+                    row = 1;
+                    column = 1;
+                }
+            }
+            if (mIsRtl) column = 1 - column;
+            int cellLeft = content.left + column * cellWidth;
+            int cellTop = content.top + row * cellHeight;
+            float diameter = Math.min(cellWidth, cellHeight) * 0.72f;
+            float centerX = cellLeft + cellWidth / 2f;
+            float centerY = cellTop + cellHeight / 2f;
+            outBounds.set(centerX - diameter / 2f, centerY - diameter / 2f,
+                    centerX + diameter / 2f, centerY + diameter / 2f);
+        } else if (spanX == 2 && spanY == 1) {
+            int mainCell = Math.min(content.height(), content.width());
+            float slotWidth = (content.width() - mainCell) / (float) Math.max(1, count);
+            int orderedIndex = mIsRtl ? count - 1 - shortcutIndex : shortcutIndex;
+            float slotLeft = mIsRtl
+                    ? content.right - mainCell - (orderedIndex + 1) * slotWidth
+                    : content.left + mainCell + orderedIndex * slotWidth;
+            float diameter = Math.min(content.height(), slotWidth) * 0.72f;
+            float centerX = slotLeft + slotWidth / 2f;
+            float centerY = content.centerY();
+            outBounds.set(centerX - diameter / 2f, centerY - diameter / 2f,
+                    centerX + diameter / 2f, centerY + diameter / 2f);
+        } else {
+            int mainCell = Math.min(content.width(), content.height());
+            float slotHeight = (content.height() - mainCell) / (float) Math.max(1, count);
+            float slotTop = content.top + mainCell + shortcutIndex * slotHeight;
+            float diameter = Math.min(content.width(), slotHeight) * 0.72f;
+            float centerX = content.centerX();
+            float centerY = slotTop + slotHeight / 2f;
+            outBounds.set(centerX - diameter / 2f, centerY - diameter / 2f,
+                    centerX + diameter / 2f, centerY + diameter / 2f);
+        }
+    }
+
+    private void getSlotBounds(int slotIndex, RectF outBounds) {
+        if (slotIndex == 0) {
+            Rect mainBounds = new Rect();
+            getMainGlyphBounds(mainBounds);
+            outBounds.set(mainBounds);
+        } else {
+            getShortcutSlotBounds(slotIndex - 1, outBounds);
+        }
+    }
+
+    private void drawSuperIconBackground(Canvas canvas, RectF bounds, float radius) {
+        int color = mSuperIconBackgroundColor;
+        if (Color.alpha(color) == 0) {
+            color = getTag() instanceof ItemInfoWithIcon info
+                    ? SuperIconGlyphRenderer.getAppColor(info) : 0xFF2B2B2B;
+            mSuperIconBackgroundColor = color;
+        }
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(color);
+        canvas.drawRoundRect(bounds, radius, radius, paint);
+    }
+
+    private void drawQuickFunctionsContent(Canvas canvas) {
+        Rect mainBounds = new Rect();
+        getMainGlyphBounds(mainBounds);
+        canvas.save();
+        if (mSlotPressScales[0] != 1.0f) {
+            canvas.scale(mSlotPressScales[0], mSlotPressScales[0],
+                    mainBounds.exactCenterX(), mainBounds.exactCenterY());
+        }
+        drawMainGlyph(canvas, mainBounds);
+        canvas.restore();
+
+        boolean themed = isMonetThemeActive();
+        Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        int count = getVisibleShortcutCount();
+        for (int i = 0; i < count; i++) {
+            RectF slot = new RectF();
+            getShortcutSlotBounds(i, slot);
+            int slotIndex = i + 1;
+            canvas.save();
+            if (mSlotPressScales[slotIndex] != 1.0f) {
+                canvas.scale(mSlotPressScales[slotIndex], mSlotPressScales[slotIndex],
+                        slot.centerX(), slot.centerY());
+            }
+            drawShortcutCircleButton(canvas, slot, mSuperIconShortcuts.get(i), themed,
+                    bitmapPaint);
+            canvas.restore();
+        }
+    }
+
+    private void drawMainGlyph(Canvas canvas, Rect bounds) {
+        if (bounds.width() <= 0 || bounds.height() <= 0) return;
+        if (mSuperIconAdaptiveDrawable != null) {
+            Rect previous = new Rect(mSuperIconAdaptiveDrawable.getBounds());
+            mSuperIconAdaptiveDrawable.setBounds(bounds);
+            mSuperIconAdaptiveDrawable.draw(canvas);
+            mSuperIconAdaptiveDrawable.setBounds(previous);
+            return;
+        }
+        int size = Math.min(bounds.width(), bounds.height());
+        drawAppIconGlyph(canvas, bounds.exactCenterX(), bounds.exactCenterY(), size);
+    }
+
+    @Nullable
+    private FastBitmapDrawable getThemedShortcutDrawable(WorkspaceItemInfo shortcut) {
+        FastBitmapDrawable drawable = mThemedShortcutDrawables.get(shortcut);
+        if (drawable == null) {
+            drawable = shortcut.newIcon(getContext(), BitmapInfo.FLAG_THEMED);
+            mThemedShortcutDrawables.put(shortcut, drawable);
+        }
+        return drawable;
+    }
+
+    private void drawShortcutCircleButton(Canvas canvas, RectF bounds,
+            @Nullable WorkspaceItemInfo shortcutItem, boolean themed, Paint bitmapPaint) {
+        if (themed && shortcutItem != null) {
+            FastBitmapDrawable themedDrawable = getThemedShortcutDrawable(shortcutItem);
+            if (themedDrawable != null) {
+                themedDrawable.setBounds(Math.round(bounds.left), Math.round(bounds.top),
+                        Math.round(bounds.right), Math.round(bounds.bottom));
+                themedDrawable.draw(canvas);
+                return;
+            }
+        }
+        float radius = Math.min(bounds.width(), bounds.height()) / 2f;
+        float cx = bounds.centerX();
+        float cy = bounds.centerY();
+        Path circlePath = new Path();
+        circlePath.addCircle(cx, cy, radius, Path.Direction.CW);
+        Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(Color.WHITE);
+        canvas.drawPath(circlePath, fillPaint);
+
+        Bitmap glyph = SuperIconShortcutHelper.getShortcutGlyph(shortcutItem, themed);
+        if (glyph == null && shortcutItem != null && shortcutItem.bitmap != null) {
+            glyph = shortcutItem.bitmap.icon;
+        }
+        if (glyph != null && !glyph.isRecycled()) {
+            float glyphSize = radius * 1.12f;
+            RectF dest = new RectF(cx - glyphSize / 2f, cy - glyphSize / 2f,
+                    cx + glyphSize / 2f, cy + glyphSize / 2f);
+            canvas.drawBitmap(glyph, null, dest, bitmapPaint);
+        }
+
+        float strokeWidth = Math.max(1f, getResources().getDisplayMetrics().density);
+        Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setStrokeWidth(strokeWidth);
+        strokePaint.setColor(0x1F000000);
+        canvas.drawCircle(cx, cy, radius - strokeWidth / 2f, strokePaint);
+    }
+
+    private void drawSuperIconBadge(Canvas canvas) {
+        if (mSuperIconBadge == null) return;
+        Rect mainBounds = new Rect();
+        getMainGlyphBounds(mainBounds);
+        int badgeSize = LauncherIcons.getBadgeSizeForIconSize(mIconSize);
+        badgeSize = Math.min(badgeSize, Math.max(1, Math.min(mainBounds.width(),
+                mainBounds.height()) / 3));
+        int padding = Math.round(2 * getResources().getDisplayMetrics().density);
+        int right = mainBounds.right - padding;
+        int bottom = mainBounds.bottom - padding;
+        int left = right - badgeSize;
+        int top = bottom - badgeSize;
+        mSuperIconBadge.setBounds(left, top, right, bottom);
+        mSuperIconBadge.draw(canvas);
+    }
+
+    private void drawAppIconGlyph(Canvas canvas, float cx, float cy, int glyphTargetSize) {
+        // Fallback while the plate-less glyph is still loading.
+        if (mIcon != null) {
+            Rect prevBounds = new Rect(mIcon.getBounds());
+            int iconLeft = Math.round(cx - glyphTargetSize / 2f);
+            int iconTop = Math.round(cy - glyphTargetSize / 2f);
+            mIcon.setBounds(iconLeft, iconTop, iconLeft + glyphTargetSize,
+                    iconTop + glyphTargetSize);
+            mIcon.draw(canvas);
+            mIcon.setBounds(prevBounds);
+        }
+    }
+
+    protected void drawMultiSpanLabel(Canvas canvas) {
+        if (mIsDrawingDragView || !shouldShowLabel()) return;
+        if (!shouldTextBeVisible() || TextUtils.isEmpty(getText()) || getLayout() == null) {
+            return;
+        }
+        Rect bgBounds = getMultiSpanBackgroundBounds();
+        int textWidth = getLayout().getWidth();
+        int textHeight = getLayout().getHeight();
+        int textLeft = bgBounds.centerX() - textWidth / 2;
+        int textTop = bgBounds.bottom + getMultiSpanLabelGap();
+        int maxTop = getHeight() - textHeight;
+        if (textTop > maxTop) textTop = maxTop;
+        textTop = Math.max(bgBounds.bottom, textTop);
+
+        canvas.save();
+        canvas.translate(getScrollX() + textLeft, getScrollY() + textTop);
+        getPaint().setColor(getCurrentTextColor());
+        getPaint().drawableState = getDrawableState();
+        getLayout().draw(canvas);
+        canvas.restore();
     }
 
     /**
@@ -896,7 +1696,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      */
     protected void drawDotIfNecessary(Canvas canvas) {
         if (!mForceHideDot && (hasDot() || mDotParams.scale > 0)) {
-            getIconBounds(mDotParams.iconBounds);
+            if (isMultiSpan() && getVisibleShortcutCount() > 0) {
+                getMainGlyphBounds(mDotParams.iconBounds);
+            } else {
+                getIconBounds(mDotParams.iconBounds);
+            }
             Utilities.scaleRectAboutCenter(mDotParams.iconBounds, ICON_VISIBLE_AREA_FACTOR);
             final int scrollX = getScrollX();
             final int scrollY = getScrollY();
@@ -995,6 +1799,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Get the icon bounds on the view depending on the layout type.
      */
     public void getIconBounds(Rect outBounds) {
+        if (isMultiSpan()) {
+            outBounds.set(getMultiSpanBackgroundBounds());
+            return;
+        }
         getIconBounds(mIconSize, outBounds);
     }
 
@@ -1037,7 +1845,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int height = MeasureSpec.getSize(heightMeasureSpec);
-        if (mCenterVertically || (!mShouldShowLabel && !mLayoutHorizontal)) {
+        boolean multiSpan = isMultiSpan();
+        if (multiSpan) {
+            setPadding(0, 0, 0, 0);
+        } else if (mCenterVertically || (!mShouldShowLabel && !mLayoutHorizontal)) {
             int cellHeightPx;
             if (mShouldShowLabel) {
                 Paint.FontMetrics fm = getPaint().getFontMetrics();
@@ -1049,7 +1860,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             setPadding(getPaddingLeft(), (height - cellHeightPx) / 2, getPaddingRight(),
                     getPaddingBottom());
         }
-        if (shouldDrawAppContrastTile()) {
+        if (!multiSpan && shouldDrawAppContrastTile()) {
             int mAppTitleHorizontalPadding = getResources().getDimensionPixelSize(
                     R.dimen.app_title_pill_horizontal_padding);
             int mRoundRectPadding = getResources().getDimensionPixelSize(
@@ -1516,10 +2327,18 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @Override
     public void getWorkspaceVisualDragBounds(Rect bounds) {
+        if (isMultiSpan()) {
+            bounds.set(getMultiSpanBackgroundBounds());
+            return;
+        }
         getIconBounds(mIconSize, bounds);
     }
 
     public void getSourceVisualDragBounds(Rect bounds) {
+        if (isMultiSpan()) {
+            bounds.set(getMultiSpanBackgroundBounds());
+            return;
+        }
         getIconBounds(mIconSize, bounds);
     }
 
@@ -1527,14 +2346,15 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public SafeCloseable prepareDrawDragView() {
         resetIconScale();
         setForceHideDot(true);
-        return () -> {
-        };
+        mIsDrawingDragView = true;
+        return () -> mIsDrawingDragView = false;
     }
 
     private void resetIconScale() {
         if (mIcon != null) {
             mIcon.resetScale();
         }
+        resetSuperIconPressState();
     }
 
     private void updateIcon(Drawable newIcon) {

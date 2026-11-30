@@ -124,6 +124,7 @@ public class LoaderCursor extends CursorWrapper {
     private final int mRankIndex;
     private final int mOptionsIndex;
     private final int mAppWidgetSourceIndex;
+    private final int mSuperIconShortcutsIndex;
 
     @Nullable
     private LauncherActivityInfo mActivityInfo;
@@ -177,6 +178,8 @@ public class LoaderCursor extends CursorWrapper {
         mRankIndex = getColumnIndexOrThrow(Favorites.RANK);
         mOptionsIndex = getColumnIndexOrThrow(Favorites.OPTIONS);
         mAppWidgetSourceIndex = getColumnIndexOrThrow(Favorites.APPWIDGET_SOURCE);
+        // Legacy schemas are also read while upgrading the database.
+        mSuperIconShortcutsIndex = getColumnIndex(Favorites.SUPER_ICON_SHORTCUTS);
     }
 
     @Override
@@ -296,6 +299,11 @@ public class LoaderCursor extends CursorWrapper {
      */
     public int getOptions() {
         return getInt(mOptionsIndex);
+    }
+
+    @Nullable
+    public String getSuperIconShortcuts() {
+        return mSuperIconShortcutsIndex < 0 ? null : getString(mSuperIconShortcutsIndex);
     }
 
     /**

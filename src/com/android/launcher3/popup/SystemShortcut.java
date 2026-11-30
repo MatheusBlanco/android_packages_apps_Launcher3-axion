@@ -29,7 +29,9 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.AbstractFloatingViewHelper;
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DropTargetHandler;
+import com.android.launcher3.Launcher;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.R;
@@ -41,6 +43,7 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.shortcuts.SuperIconShortcutPicker;
 import com.android.launcher3.util.ActivityOptionsWrapper;
 import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.ComponentKey;
@@ -419,6 +422,28 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                     return null;
                 }
                 return new DontSuggestApp<>(activity, itemInfo, originalView);
+            };
+
+    public static final Factory<ActivityContext> CHOOSE_SUPER_ICON_SHORTCUTS =
+            (activity, itemInfo, originalView) -> {
+                if (!(itemInfo instanceof WorkspaceItemInfo)
+                        || itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
+                        || itemInfo.container != LauncherSettings.Favorites.CONTAINER_DESKTOP
+                        || (itemInfo.spanX <= 1 && itemInfo.spanY <= 1)
+                        || !(originalView instanceof BubbleTextView)) {
+                    return null;
+                }
+                return new SystemShortcut<ActivityContext>(
+                        R.drawable.ic_super_icon,
+                        R.string.super_icon_choose_shortcuts,
+                        activity, itemInfo, originalView, false) {
+                    @Override
+                    public void onClick(View view) {
+                        Launcher launcher = Launcher.getLauncher(originalView.getContext());
+                        AbstractFloatingView.closeAllOpenViews(launcher, false);
+                        SuperIconShortcutPicker.show(launcher, (BubbleTextView) originalView, true);
+                    }
+                };
             };
 
     private static class DontSuggestApp<T extends ActivityContext> extends SystemShortcut<T> {

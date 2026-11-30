@@ -389,8 +389,16 @@ class WorkspaceItemProcessor(
             c.applyCommonProperties(info)
             info.intent = intent
             info.rank = c.rank
-            info.spanX = 1
-            info.spanY = 1
+            if (info.itemType == Favorites.ITEM_TYPE_APPLICATION) {
+                info.spanX = c.spanX.coerceAtLeast(1)
+                info.spanY = c.spanY.coerceAtLeast(1)
+                info.superIconShortcuts = c.superIconShortcuts
+            } else {
+                info.spanX = 1
+                info.spanY = 1
+            }
+            info.minSpanX = info.spanX
+            info.minSpanY = info.spanY
             info.runtimeStatusFlags = info.runtimeStatusFlags or disabledState
             if (isSafeMode && !appInfoWrapper.isSystem()) {
                 info.runtimeStatusFlags =
