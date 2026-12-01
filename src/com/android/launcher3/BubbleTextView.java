@@ -1152,10 +1152,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         int cellWidth = Math.max(1,
                 (availableSpaceX - (spanX - 1) * borderX) / spanX);
         int cellHeight = mDeviceProfile.getWorkspaceIconProfile().getCellSize().y;
-        int iconLeftInCell = Math.max(0, (cellWidth - mIconSize) / 2);
+        int visibleIconSize = Utilities.getIconVisibleSizePx(mIconSize);
+        int iconLeftInCell = Math.max(0, (cellWidth - visibleIconSize) / 2);
         int folderWidth = spanX == 1
-                ? Math.min(mIconSize, availableSpaceX)
-                : Math.max(mIconSize, availableSpaceX - 2 * iconLeftInCell);
+                ? Math.min(visibleIconSize, availableSpaceX)
+                : Math.max(visibleIconSize, availableSpaceX - 2 * iconLeftInCell);
 
         int cellYPadding = mDeviceProfile.getWorkspaceIconProfile().getCellYPaddingPx();
         int cellContentHeight = mDeviceProfile.getWorkspaceIconProfile().getCellHeightPx();
@@ -1170,12 +1171,12 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         int top;
         if (spanY == 1) {
             cardWidth = folderWidth;
-            cardHeight = Math.min(mIconSize, availableSpaceY);
+            cardHeight = Math.min(visibleIconSize, availableSpaceY);
         } else {
             cardWidth = folderWidth;
-            int folderHeight = (spanY - 1) * (cellHeight + borderY) + mIconSize;
+            int folderHeight = (spanY - 1) * (cellHeight + borderY) + visibleIconSize;
             cardHeight = Math.min(folderHeight,
-                    Math.max(mIconSize, availableSpaceY - labelSpace));
+                    Math.max(visibleIconSize, availableSpaceY - labelSpace));
         }
         int maxTop = availableSpaceY - cardHeight - labelSpace;
         top = Math.max(0, Math.min(iconTopInCell, maxTop));
@@ -1413,7 +1414,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         int shortcutCount = getVisibleShortcutCount();
         if (shortcutCount <= 0) {
             int maxSize = Math.min(content.width(), content.height());
-            int size = (spanX == 2 && spanY == 2) ? maxSize : Math.min(mIconSize, maxSize);
+            int visibleIconSize = Utilities.getIconVisibleSizePx(mIconSize);
+            int size = (spanX == 2 && spanY == 2)
+                    ? maxSize : Math.min(visibleIconSize, maxSize);
             int left = content.centerX() - size / 2;
             int top = content.centerY() - size / 2;
             outBounds.set(left, top, left + size, top + size);
@@ -1552,8 +1555,12 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     private void drawMainGlyph(Canvas canvas, Rect bounds) {
         if (bounds.width() <= 0 || bounds.height() <= 0) return;
         if (mSuperIconAdaptiveDrawable != null) {
+            int visibleSize = Math.min(bounds.width(), bounds.height());
+            int drawSize = Math.round(visibleSize / ICON_VISIBLE_AREA_FACTOR);
+            int left = bounds.centerX() - drawSize / 2;
+            int top = bounds.centerY() - drawSize / 2;
             Rect previous = new Rect(mSuperIconAdaptiveDrawable.getBounds());
-            mSuperIconAdaptiveDrawable.setBounds(bounds);
+            mSuperIconAdaptiveDrawable.setBounds(left, top, left + drawSize, top + drawSize);
             mSuperIconAdaptiveDrawable.draw(canvas);
             mSuperIconAdaptiveDrawable.setBounds(previous);
             return;

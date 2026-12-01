@@ -26,6 +26,7 @@ import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.celllayout.DelegatedCellDrawing;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.graphics.ShapeDelegate;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.views.ActivityContext;
@@ -180,7 +181,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
             int totalHeight = (labelHeight > 0) ? (previewSize + labelHeight) : previewSize;
             backgroundTop = Math.max(0, (availableSpaceY - totalHeight) / 2);
         } else {
-            int iconSize = grid.getWorkspaceIconProfile().getIconSizePx();
+            int iconSize = Utilities.getIconVisibleSizePx(
+                    grid.getWorkspaceIconProfile().getIconSizePx());
             int cellWidth = grid.getWorkspaceIconProfile().getCellSize().x;
             int cellHeight = grid.getWorkspaceIconProfile().getCellSize().y;
             int cHeight = grid.getWorkspaceIconProfile().getCellHeightPx();
