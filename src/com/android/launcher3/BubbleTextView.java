@@ -1163,7 +1163,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         int iconTopInCell = shouldShowLabel()
                 ? (cellYPadding >= 0 ? cellYPadding
                         : Math.max(0, (cellHeight - cellContentHeight) / 2))
-                : Math.max(0, (cellHeight - mIconSize) / 2);
+                : Math.max(0, (cellHeight - visibleIconSize) / 2);
 
         int cardWidth;
         int cardHeight;
@@ -1178,8 +1178,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             cardHeight = Math.min(folderHeight,
                     Math.max(visibleIconSize, availableSpaceY - labelSpace));
         }
-        int maxTop = availableSpaceY - cardHeight - labelSpace;
-        top = Math.max(0, Math.min(iconTopInCell, maxTop));
+        top = Math.max(0, iconTopInCell);
         left = Math.max(0, (availableSpaceX - cardWidth) / 2);
 
         outBounds.set(left, top, left + cardWidth, top + cardHeight);
