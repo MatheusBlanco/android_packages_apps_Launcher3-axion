@@ -1295,8 +1295,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 if (isAllApps && mActivity != null) {
                     gap = mActivity.getDeviceProfile().getAllAppsProfile().getIconDrawablePaddingPx();
                 } else if (mActivity != null) {
-                    float density = mActivity.getDeviceProfile().getWorkspaceIconProfile().getIconSizePx() / 60.f;
-                    gap = Math.round(6f * density);
+                    DeviceProfile profile = mActivity.getDeviceProfile();
+                    int iconSizePx = profile.getWorkspaceIconProfile().getIconSizePx();
+                    int glyphInset = Math.max(0,
+                            (iconSizePx - Utilities.getIconVisibleSizePx(iconSizePx)) / 2);
+                    gap = glyphInset
+                            + profile.getWorkspaceIconProfile().getIconDrawablePaddingPx();
                 } else {
                     gap = 0;
                 }

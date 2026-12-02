@@ -1163,6 +1163,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         int iconTopInCell = shouldShowLabel()
                 ? (cellYPadding >= 0 ? cellYPadding
                         : Math.max(0, (cellHeight - cellContentHeight) / 2))
+                        + Math.max(0, (mIconSize - visibleIconSize) / 2)
                 : Math.max(0, (cellHeight - visibleIconSize) / 2);
 
         int cardWidth;
@@ -1345,7 +1346,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private int getMultiSpanLabelGap() {
-        return Math.round(4 * getResources().getDisplayMetrics().density);
+        int glyphInset = Math.max(0, (mIconSize - Utilities.getIconVisibleSizePx(mIconSize)) / 2);
+        return glyphInset + getCompoundDrawablePadding();
     }
 
     protected void drawMultiSpanSuperIcon(Canvas canvas) {

@@ -193,6 +193,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
                     ? (grid.getWorkspaceIconProfile().getCellYPaddingPx() >= 0
                             ? grid.getWorkspaceIconProfile().getCellYPaddingPx()
                             : Math.max(0, (cellHeight - cHeight) / 2))
+                            + Math.max(0, (grid.getWorkspaceIconProfile().getIconSizePx()
+                                    - iconSize) / 2)
                     : Math.max(0, (cellHeight - iconSize) / 2);
 
             int iconLeftInCell = Math.max(0, (cellWidth - iconSize) / 2);
