@@ -945,18 +945,16 @@ public class DeviceProfile {
         folderIconOffsetYPx = (getWorkspaceIconProfile().getIconSizePx() - folderIconSizePx) / 2;
 
         // Update widget padding:
+        // Match the horizontal inset of the workspace icon/folder cards so widgets line up
+        // with the icons on the same grid.
+        WorkspaceProfile iconProfile = getWorkspaceIconProfile();
+        int iconInsetX = Math.max(0, (iconProfile.getCellSize().x
+                - Utilities.getIconVisibleSizePx(iconProfile.getIconSizePx())) / 2);
         float minSpacing = pxFromDp(MIN_WIDGET_PADDING_DP, mMetrics);
-        if (getWorkspaceIconProfile().getCellLayoutBorderSpacePx().x < minSpacing
-                || getWorkspaceIconProfile().getCellLayoutBorderSpacePx().y < minSpacing) {
-            widgetPadding.left = widgetPadding.right =
-                    Math.round(max(0,
-                            minSpacing - getWorkspaceIconProfile().getCellLayoutBorderSpacePx().x));
-            widgetPadding.top = widgetPadding.bottom =
-                    Math.round(max(0,
-                            minSpacing - getWorkspaceIconProfile().getCellLayoutBorderSpacePx().y));
-        } else {
-            widgetPadding.setEmpty();
-        }
+        widgetPadding.left = widgetPadding.right = Math.max(iconInsetX, Math.round(max(0,
+                minSpacing - iconProfile.getCellLayoutBorderSpacePx().x)));
+        widgetPadding.top = widgetPadding.bottom = Math.round(max(0,
+                minSpacing - iconProfile.getCellLayoutBorderSpacePx().y));
     }
 
     /**
