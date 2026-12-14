@@ -294,6 +294,30 @@ public class PreviewItemManager {
         float bgWidth = backgroundBounds.width();
         float bgHeight = backgroundBounds.height();
 
+        if (multiSpanBoth) {
+            DeviceProfile profile = mIcon.mActivity.getDeviceProfile();
+            int numColumns = profile.inv != null ? profile.inv.numColumns : 4;
+            Resources res = mIcon.getResources();
+            float padding = res.getDimension(numColumns >= 5
+                    ? R.dimen.big_folder_preview_padding_5col
+                    : R.dimen.big_folder_preview_padding_4col);
+            float subCellWidth = (bgWidth - 2f * padding) / cols;
+            float subCellHeight = (bgHeight - 2f * padding) / rows;
+            float itemSize =
+                    Math.min(subCellWidth, subCellHeight) * (threeByThree ? 0.92f : 0.96f);
+            float columnGap = subCellWidth - itemSize;
+            float rowGap = subCellHeight - itemSize;
+            return new FolderPreviewLayout.Grid(
+                    cols,
+                    rows,
+                    backgroundBounds.left + padding + columnGap / 2f,
+                    backgroundBounds.top + padding + rowGap / 2f,
+                    itemSize,
+                    columnGap,
+                    rowGap,
+                    featured);
+        }
+
         float targetItemSize = standardIconSize * 0.67f;
 
         float maxItemW = (bgWidth - Math.round(12f * density)) / cols;

@@ -116,8 +116,8 @@ object FolderPreviewLayout {
         require(folderColumnCount > 0)
 
         val miniCols = 2
-        val miniGap = tileSize * 0.08f
-        val miniPadding = tileSize * 0.04f
+        val miniGap = tileSize * 0.06f
+        val miniPadding = tileSize * 0.02f
         val miniItemSize = (tileSize - 2 * miniPadding - miniGap) / 2f
 
         val placements =
@@ -337,8 +337,8 @@ object FolderPreviewLayout {
             )
 
         val miniCols = 2
-        val miniGap = grid.itemSize * 0.08f
-        val miniPadding = grid.itemSize * 0.04f
+        val miniGap = grid.itemSize * 0.06f
+        val miniPadding = grid.itemSize * 0.02f
         val miniItemSize = (grid.itemSize - 2 * miniPadding - miniGap) / 2f
         val placeholderBounds = mutableListOf<RectF>()
         for (dotIndex in
