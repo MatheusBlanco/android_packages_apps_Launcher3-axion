@@ -1123,6 +1123,27 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         return mPreviewItemManager;
     }
 
+    /** Applies and persists the preview face used for a multi-span folder. */
+    public void setBigFolderStyle(int style) {
+        if (mInfo == null || mInfo.getBigFolderStyle() == style) {
+            return;
+        }
+        mPreviewItemManager.recomputePreviewDrawingParams();
+        boolean animate = isMultiSpanFolder() && isLaidOut()
+                && mPreviewItemManager.getIntrinsicIconSize() > 0;
+        FolderPreviewLayout.Snapshot oldSnapshot = animate
+                ? mPreviewItemManager.calculateWorkspacePreviewSnapshot() : null;
+        mInfo.setBigFolderStyle(style, mActivity.getModelWriter());
+        if (animate) {
+            FolderPreviewLayout.Snapshot newSnapshot =
+                    mPreviewItemManager.calculateWorkspacePreviewSnapshot();
+            mPreviewItemManager.animateWorkspacePreviewResize(oldSnapshot, newSnapshot);
+        } else {
+            updatePreviewItems(false);
+        }
+        invalidate();
+    }
+
     public FolderPreviewLayout.GridUsage calculateWorkspacePreviewGridUsage(
             int availableSpaceX,
             int availableSpaceY,

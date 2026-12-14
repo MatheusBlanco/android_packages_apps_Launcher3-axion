@@ -34,6 +34,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -47,6 +48,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
@@ -58,6 +60,7 @@ import com.android.launcher3.apppairs.AppPairIconDrawingParams;
 import com.android.launcher3.apppairs.AppPairIconGraphic;
 import com.android.launcher3.folder.AxFolderExt;
 import com.android.launcher3.model.data.AppPairInfo;
+import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
@@ -272,8 +275,21 @@ public class PreviewItemManager {
             return new FolderPreviewLayout.Grid(cols, rows, startX, startY, itemSize, columnGap, rowGap);
         }
 
-        int cols = (spanX == 1) ? 1 : (spanX == 2 ? 3 : Math.max(3, spanX));
-        int rows = (spanY == 1) ? 1 : (spanY == 2 ? 3 : Math.max(3, spanY));
+        boolean multiSpanBoth = spanX > 1 && spanY > 1;
+        int style = multiSpanBoth && mIcon.mInfo != null
+                ? mIcon.mInfo.getBigFolderStyle()
+                : FolderInfo.FOLDER_STYLE_2X2;
+        boolean threeByThree = multiSpanBoth
+                && (style == FolderInfo.FOLDER_STYLE_3X3
+                        || style == FolderInfo.FOLDER_STYLE_FEATURED);
+        boolean featured = multiSpanBoth && style == FolderInfo.FOLDER_STYLE_FEATURED;
+
+        int cols = multiSpanBoth
+                ? (threeByThree ? 3 : 2)
+                : (spanX == 1 ? 1 : Math.max(3, spanX));
+        int rows = multiSpanBoth
+                ? (threeByThree ? 3 : 2)
+                : (spanY == 1 ? 1 : Math.max(3, spanY));
 
         float bgWidth = backgroundBounds.width();
         float bgHeight = backgroundBounds.height();
@@ -303,7 +319,8 @@ public class PreviewItemManager {
                 startY,
                 itemSize,
                 columnGap,
-                rowGap
+                rowGap,
+                featured
         );
     }
 
@@ -512,6 +529,22 @@ public class PreviewItemManager {
                         || Math.abs(firstPageItemsTransX) > mClipThreshold
                         || mIcon.usesWorkspacePreviewLayout())
                 && !mIcon.isMultiSpanFolder();
+
+        if (mIcon.isMultiSpanFolder() && mIntrinsicIconSize > 0) {
+            FolderPreviewLayout.Snapshot snapshot = calculateWorkspacePreviewSnapshot();
+            if (!snapshot.getPlaceholderBounds().isEmpty()) {
+                Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dotPaint.setStyle(Paint.Style.FILL);
+                int bgColor = bg.getBgColor();
+                boolean isDark = ColorUtils.calculateLuminance(bgColor) < 0.5;
+                dotPaint.setColor(isDark ? 0x30FFFFFF : 0x24000000);
+                for (RectF dot : snapshot.getPlaceholderBounds()) {
+                    float cx = dot.centerX() + firstPageItemsTransX;
+                    canvas.drawCircle(cx, dot.centerY(), dot.width() * 0.45f, dotPaint);
+                }
+            }
+        }
+
         drawParams(
                 canvas,
                 mFirstPageParams,
@@ -739,7 +772,7 @@ public class PreviewItemManager {
         onParamsChanged();
     }
 
-    private void animateWorkspacePreviewResize(
+    void animateWorkspacePreviewResize(
             FolderPreviewLayout.Snapshot oldSnapshot,
             FolderPreviewLayout.Snapshot newSnapshot) {
         animateWorkspacePreviewParams(
