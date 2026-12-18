@@ -14,17 +14,19 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">Gebruik gethematiseerde pictogrammen in de lade</string>
+    <string name="pref_themed_icons_summary">Volg gethematiseerde pictogrammen gebruikt op startscherm</string>
+    <string name="pref_suggestions_title">Suggesties</string>
+    <string name="pref_suggestions_summary">Voor app drawer &amp; home screen suggesties</string>
     <string name="settings_lock_layout_title">Leg lay-out vast</string>
     <string name="settings_lock_layout_summary_on">Iconen en widgets kunnen niet worden toegevoegd, verwijderd en verplaatst op het startscherm</string>
     <string name="settings_lock_layout_summary_off">Iconen en widgets kunnen worden toegevoegd, verwijderd en verplaatst op het startscherm</string>
     <string name="settings_edit_widgets_error">Het is niet mogelijk om widgets toe te voegen aan het startscherm</string>
+    <string name="desktop_show_labels">Toon pictogramlabels op het bureaublad</string>
+    <string name="drawer_show_labels">Pictogramlabels in app-overzicht weergeven</string>
     <string name="title_show_google_app">Toon Google app</string>
     <string name="msg_minus_one_on_left">Wanneer je naar rechts veegt vanuit het startscherm</string>
     <string name="msg_minus_one_on_right">Wanneer je naar links veegt vanuit het startscherm</string>
-    <string name="pref_themed_icons_title">Gebruik gethematiseerde pictogrammen in de lade</string>
-    <string name="pref_themed_icons_summary">Volg gethematiseerde pictogrammen gebruikt op startscherm</string>
-    <string name="desktop_show_labels">Toon pictogramlabels op het bureaublad</string>
-    <string name="drawer_show_labels">Pictogramlabels in app-overzicht weergeven</string>
     <string name="trust_apps_manager_name">Verborgen en Beveiligde apps</string>
     <string name="trust_apps_auth_manager">Ontgrendel om de verborgen en beschermde apps te beheren</string>
     <string name="trust_apps_auth_open_app">Verifieer om %1$s te openen</string>
@@ -33,6 +35,4 @@
     <string name="trust_apps_help">Help</string>
     <string name="trust_apps_info_hidden">Verborgen apps en hun widgets worden niet weergegeven in het app-overzicht</string>
     <string name="trust_apps_info_protected">Beschermde apps vereisen authenticatie om te starten vanuit de launcher</string>
-    <string name="pref_suggestions_title">Suggesties</string>
-    <string name="pref_suggestions_summary">Voor app drawer &amp; home screen suggesties</string>
 </resources>

@@ -14,19 +14,23 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">ドロワーでテーマアイコンを使用する</string>
+    <string name="pref_themed_icons_summary">ホーム画面で使われるテーマのアイコンを使用します</string>
+    <string name="pref_suggestions_title">おすすめ</string>
+    <string name="pref_suggestions_summary">アプリドロワーとホーム画面のサジェスト</string>
     <string name="settings_lock_layout_title">レイアウトをロック</string>
     <string name="settings_lock_layout_summary_on">アイコンやウィジェットの追加、削除や移動を許可しません</string>
     <string name="settings_lock_layout_summary_off">アイコンやウィジェットの追加、削除や移動を許可します</string>
     <string name="settings_edit_widgets_error">ウィジェットをホーム画面に追加できません</string>
+    <string name="desktop_show_labels">デスクトップ上でアイコンラベルを表示</string>
+    <string name="drawer_show_labels">ドロワーでアイコンラベルを表示</string>
+    <string name="pref_show_hotseat_qsb_title">検索バーを表示</string>
+    <string name="pref_show_hotseat_qsb_summary">ホーム画面の下部</string>
+    <string name="drawer_open_keyboard_title">スワイプして検索を開始</string>
+    <string name="drawer_open_keyboard_summary">アプリドロワーを表示したときキーボードを開きます</string>
     <string name="title_show_google_app">Google アプリを表示</string>
     <string name="msg_minus_one_on_left">メインホーム画面から右にスワイプする時</string>
     <string name="msg_minus_one_on_right">メインホーム画面から左にスワイプする時</string>
-    <string name="pref_themed_icons_title">ドロワーでテーマアイコンを使用する</string>
-    <string name="pref_themed_icons_summary">ホーム画面で使われるテーマのアイコンを使用します</string>
-    <string name="desktop_show_labels">デスクトップ上でアイコンラベルを表示</string>
-    <string name="drawer_show_labels">ドロワーでアイコンラベルを表示</string>
-    <string name="drawer_open_keyboard_title">スワイプして検索を開始</string>
-    <string name="drawer_open_keyboard_summary">アプリドロワーを表示したときキーボードを開きます</string>
     <string name="pref_sleep_gesture_title">ダブルタップでスリープ</string>
     <string name="pref_sleep_gesture_summary">ホーム画面の空き領域をダブルタップすると画面を消灯します</string>
     <string name="trust_apps_manager_name">非表示 &amp; 保護アプリ</string>
@@ -37,6 +41,4 @@
     <string name="trust_apps_help">ヘルプ</string>
     <string name="trust_apps_info_hidden">非表示アプリとそのウィジェットはドロワーから非表示になります</string>
     <string name="trust_apps_info_protected">保護アプリはランチャーから開くのに認証が必要です</string>
-    <string name="pref_suggestions_title">おすすめ</string>
-    <string name="pref_suggestions_summary">アプリドロワーとホーム画面のサジェスト</string>
 </resources>

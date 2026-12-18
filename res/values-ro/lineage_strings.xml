@@ -14,19 +14,30 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">Utilizează iconițe cu temă în sertarul cu aplicații</string>
+    <string name="pref_themed_icons_summary">Urmărește iconițele cu temă utilizate pe ecranul principal</string>
+    <string name="pebble_shape_title">Pietriș</string>
+    <string name="vessel_shape_title">Navă</string>
+    <string name="pure_square_shape_title">Pătrat pur</string>
+    <string name="squircle_shape_title">Pătrat rotunjit</string>
+    <string name="tapered_rect_shape_title">Dreptunghi conic</string>
+    <string name="teardrop_shape_title">Lacrimă</string>
+    <string name="rounded_rect_shape_title">Dreptunghi rotund</string>
+    <string name="pref_suggestions_title">Sugestii</string>
+    <string name="pref_suggestions_summary">Pentru toate aplicațiile &amp; sugestiile pentru ecranul de pornire</string>
     <string name="settings_lock_layout_title">Blocare aspect</string>
     <string name="settings_lock_layout_summary_on">Iconițele și widget-urile nu pot fi adăugate, eliminate sau mutate pe homescreen</string>
     <string name="settings_lock_layout_summary_off">Iconițele și widget-urile pot fi adăugate, eliminate sau mutate pe homescreen</string>
     <string name="settings_edit_widgets_error">Nu este posibil să adăugați widget-uri pe homescreen</string>
+    <string name="desktop_show_labels">Arată etichetele pictogramelor de pe desktop</string>
+    <string name="drawer_show_labels">Arată etichetele pictogramelor în sertarul cu aplicaţii</string>
+    <string name="pref_show_hotseat_qsb_title">Arata bara de căutare</string>
+    <string name="pref_show_hotseat_qsb_summary">În partea de jos a ecranului de pornire</string>
+    <string name="drawer_open_keyboard_title">Glisați pentru a începe căutarea</string>
+    <string name="drawer_open_keyboard_summary">Deschide tastatura ori de câte ori sertarul de aplicații devine vizibil</string>
     <string name="title_show_google_app">Arată aplicația Google</string>
     <string name="msg_minus_one_on_left">Când glisați dreapta din ecranul acasă principal</string>
     <string name="msg_minus_one_on_right">Când glisați stânga din ecranul acasă principal</string>
-    <string name="pref_themed_icons_title">Utilizează iconițe cu temă în sertarul cu aplicații</string>
-    <string name="pref_themed_icons_summary">Urmărește iconițele cu temă utilizate pe ecranul principal</string>
-    <string name="desktop_show_labels">Arată etichetele pictogramelor de pe desktop</string>
-    <string name="drawer_show_labels">Arată etichetele pictogramelor în sertarul cu aplicaţii</string>
-    <string name="drawer_open_keyboard_title">Glisați pentru a începe căutarea</string>
-    <string name="drawer_open_keyboard_summary">Deschide tastatura ori de câte ori sertarul de aplicații devine vizibil</string>
     <string name="pref_sleep_gesture_title">Dublă atingere pentru oprire ecran</string>
     <string name="pref_sleep_gesture_summary">Atingeți de două ori spațiul gol de pe ecranul de pornire pentru a opri ecranul</string>
     <string name="trust_apps_manager_name">Aplicații Ascunse &amp; Protejate</string>
@@ -37,13 +48,4 @@
     <string name="trust_apps_help">Ajutor</string>
     <string name="trust_apps_info_hidden">Aplicațiile ascunse și widget-urile lor sunt ascunse în sertar</string>
     <string name="trust_apps_info_protected">Aplicațiile protejate necesită autentificare pentru a fi deschise din launcher</string>
-    <string name="pref_suggestions_title">Sugestii</string>
-    <string name="pref_suggestions_summary">Pentru toate aplicațiile &amp; sugestiile pentru ecranul de pornire</string>
-    <string name="pebble_shape_title">Pietriș</string>
-    <string name="vessel_shape_title">Navă</string>
-    <string name="pure_square_shape_title">Pătrat pur</string>
-    <string name="squircle_shape_title">Pătrat rotunjit</string>
-    <string name="tapered_rect_shape_title">Dreptunghi conic</string>
-    <string name="teardrop_shape_title">Lacrimă</string>
-    <string name="rounded_rect_shape_title">Dreptunghi rotund</string>
 </resources>

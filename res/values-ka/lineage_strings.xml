@@ -14,19 +14,21 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">გაფორმების ხატულები მენიუში</string>
+    <string name="pref_themed_icons_summary">გაფორმების შესაბამისი ხატულები მთავარ ეკრანზე</string>
+    <string name="pref_suggestions_title">შემოთავაზებები</string>
+    <string name="pref_suggestions_summary">შემოთავაზებები აპების მენიუსა და მთავარ ეკრანზე</string>
     <string name="settings_lock_layout_title">განლაგების ჩაკეტვა</string>
     <string name="settings_lock_layout_summary_on">მთავარ ეკრანზე ვერ მოხერხდება ხატულებისა და ვიჯეტების დამატება, მოცილება ან გადაადგილება</string>
     <string name="settings_lock_layout_summary_off">მთავარ ეკრანზე შესაძლებელია ხატულებისა და ვიჯეტების დამატება, მოცილება ან გადაადგილება</string>
     <string name="settings_edit_widgets_error">მთავარ ეკრანზე ვერ მოხერხდება ვიჯეტების დამატება</string>
-    <string name="title_show_google_app">Google-აპის გამოჩენა</string>
-    <string name="msg_minus_one_on_left">მთავარ ეკრანზე თითის მარჯვნივ გადასმისას</string>
-    <string name="msg_minus_one_on_right">მთავარ ეკრანზე თითის მარცხნივ გადასმისას</string>
-    <string name="pref_themed_icons_title">გაფორმების ხატულები მენიუში</string>
-    <string name="pref_themed_icons_summary">გაფორმების შესაბამისი ხატულები მთავარ ეკრანზე</string>
     <string name="desktop_show_labels">ხატულებზე წარწერების ჩვენება ეკრანზე</string>
     <string name="drawer_show_labels">ხატულებზე წარწერების ჩვენება მენიუში</string>
     <string name="drawer_open_keyboard_title">გაუსვით ძიების დასაწყებად</string>
     <string name="drawer_open_keyboard_summary">კლავიატურის გამოჩენა მაშივე, როცა პროგრამების სია ხილული იქნება</string>
+    <string name="title_show_google_app">Google-აპის გამოჩენა</string>
+    <string name="msg_minus_one_on_left">მთავარ ეკრანზე თითის მარჯვნივ გადასმისას</string>
+    <string name="msg_minus_one_on_right">მთავარ ეკრანზე თითის მარცხნივ გადასმისას</string>
     <string name="trust_apps_manager_name">დამალული და დაცული აპები</string>
     <string name="trust_apps_auth_manager">დამალული და დაცული აპების გახსნა სამართავად</string>
     <string name="trust_apps_auth_open_app">დამოწმება, რომ გაიხსნას %1$s</string>
@@ -35,6 +37,4 @@
     <string name="trust_apps_help">დახმარება</string>
     <string name="trust_apps_info_hidden">დამალული აპები და მათი ნაწილები არ გამოჩნდება მენიუში</string>
     <string name="trust_apps_info_protected">დაცული აპები მოითხოვს ვინაობის დამოწმებას გამშვებიდან გახსნითვის</string>
-    <string name="pref_suggestions_title">შემოთავაზებები</string>
-    <string name="pref_suggestions_summary">შემოთავაზებები აპების მენიუსა და მთავარ ეკრანზე</string>
 </resources>

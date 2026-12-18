@@ -17,11 +17,11 @@
     <string name="settings_lock_layout_summary_on">Ezin daitezke ikonoak eta trepetak hasieran pantailan gehitu, kendu edo lekuz aldatu</string>
     <string name="settings_lock_layout_summary_off">Ikonoak eta trepetak hasieran pantailan gehitu, kendu daitezke eta lekuz aldatu daitezke</string>
     <string name="settings_edit_widgets_error">Ezin dira trepetak hasiera pantailara gehitu</string>
+    <string name="desktop_show_labels">Erakutsi ikonoen etiketa mahaigainean</string>
+    <string name="drawer_show_labels">Erakutsi ikonoen etiketak tiraderan</string>
     <string name="title_show_google_app">Erakutsi Google aplikazioa</string>
     <string name="msg_minus_one_on_left">Hasiera pantailatik hatza eskuinera pasatzean</string>
     <string name="msg_minus_one_on_right">Hasiera pantailatik hatza ezkerrera pasatzean</string>
-    <string name="desktop_show_labels">Erakutsi ikonoen etiketa mahaigainean</string>
-    <string name="drawer_show_labels">Erakutsi ikonoen etiketak tiraderan</string>
     <string name="trust_apps_manager_name">Ezkutatutako eta babestutako aplikazioak</string>
     <string name="trust_apps_auth_manager">Desblokeatu ezkutatutako eta babestutako aplikazioak kudeatzeko</string>
     <string name="trust_apps_auth_open_app">Identifikatu %1$s irekitzeko</string>

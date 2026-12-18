@@ -176,7 +176,9 @@ public class SysUiScrim implements View.OnAttachStateChangeListener, LauncherPre
     public void onInsetsChanged(Rect insets) {
         DeviceProfile dp = mContainer.getDeviceProfile();
         mDrawTopScrim = insets.top > 0;
-        mDrawBottomScrim = !dp.isVerticalBarLayout() && !dp.getDeviceProperties().isGestureMode() && !dp.isTaskbarPresent;
+        mDrawBottomScrim = !dp.isVerticalBarLayout()
+                && !dp.getDeviceProperties().getDeviceConfiguration().isGestureMode()
+                && !dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
     }
 
     @Override

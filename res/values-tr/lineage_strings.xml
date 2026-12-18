@@ -14,19 +14,21 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">Çekmecede temalı simgeler uygula</string>
+    <string name="pref_themed_icons_summary">Ana ekranda kullanılan temalı simgeleri takip edin</string>
+    <string name="pref_suggestions_title">Öneriler</string>
+    <string name="pref_suggestions_summary">Uygulama çekmecesi ve ana ekran önerileri için</string>
     <string name="settings_lock_layout_title">Kilit düzeni</string>
     <string name="settings_lock_layout_summary_on">Simgeleri ve widget\'lar ana ekrandan eklenemez, kaldırılamaz ve taşınamaz</string>
     <string name="settings_lock_layout_summary_off">Simgeleri ve widget\'lar ana ekrandan eklenebilir, kaldırılabilir ve taşınabilir</string>
     <string name="settings_edit_widgets_error">Ana ekrana widget eklemek mümkün değildir</string>
-    <string name="title_show_google_app">Google uygulamasını göster</string>
-    <string name="msg_minus_one_on_left">Ana ekrandan sağa kaydırdığınızda</string>
-    <string name="msg_minus_one_on_right">Ana ekrandan sola kaydırdığınızda</string>
-    <string name="pref_themed_icons_title">Çekmecede temalı simgeler uygula</string>
-    <string name="pref_themed_icons_summary">Ana ekranda kullanılan temalı simgeleri takip edin</string>
     <string name="desktop_show_labels">Ana ekranda simge etiketlerini göster</string>
     <string name="drawer_show_labels">Çekmecede simge etiketlerini göster</string>
     <string name="drawer_open_keyboard_title">Aramaya başlamak için kaydır</string>
     <string name="drawer_open_keyboard_summary">Uygulama çekmecesi göründüğünde klavye açılsın</string>
+    <string name="title_show_google_app">Google uygulamasını göster</string>
+    <string name="msg_minus_one_on_left">Ana ekrandan sağa kaydırdığınızda</string>
+    <string name="msg_minus_one_on_right">Ana ekrandan sola kaydırdığınızda</string>
     <string name="trust_apps_manager_name">Gizli ve Korunan uygulamalar</string>
     <string name="trust_apps_auth_manager">Gizli ve korunan uygulamaları yönetmek için kilidi açın</string>
     <string name="trust_apps_auth_open_app">%1$s uygulamasının açılması için kimlik doğrula</string>
@@ -35,6 +37,4 @@
     <string name="trust_apps_help">Yardım</string>
     <string name="trust_apps_info_hidden">Gizli uygulamalar ve widget\'ları uygulama menüsünde görünmeyecek</string>
     <string name="trust_apps_info_protected">Korunan uygulamaların başlatıcıdan açılması için kimlik doğrulama gerekir</string>
-    <string name="pref_suggestions_title">Öneriler</string>
-    <string name="pref_suggestions_summary">Uygulama çekmecesi ve ana ekran önerileri için</string>
 </resources>

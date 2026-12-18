@@ -14,19 +14,30 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">Uporabi temske ikone v predalu</string>
+    <string name="pref_themed_icons_summary">Sledi temskim ikonam na domačem zaslonu</string>
+    <string name="pebble_shape_title">Kamenček</string>
+    <string name="vessel_shape_title">Posoda</string>
+    <string name="pure_square_shape_title">Kvadrat</string>
+    <string name="squircle_shape_title">Zaobljen kvadrat</string>
+    <string name="tapered_rect_shape_title">Zožen pravokotnik</string>
+    <string name="teardrop_shape_title">Solza</string>
+    <string name="rounded_rect_shape_title">Zaobljen pravokotnik</string>
+    <string name="pref_suggestions_title">Predlogi</string>
+    <string name="pref_suggestions_summary">Za predloge predala aplikacij in domačega zaslona</string>
     <string name="settings_lock_layout_title">Zakleni razporeditev</string>
     <string name="settings_lock_layout_summary_on">Ikon in pripomočkov ni mogoče dodajati, odstranjevati ali premikati na domačem zaslonu</string>
     <string name="settings_lock_layout_summary_off">Ikone in pripomočke je mogoče dodajati, odstranjevati ali premikati na domačem zaslonu</string>
     <string name="settings_edit_widgets_error">Dodajanje pripomočkov na domači zaslon ni mogoče</string>
+    <string name="desktop_show_labels">Prikaži oznake ikon na namizju</string>
+    <string name="drawer_show_labels">Prikaži oznake ikon v predalu</string>
+    <string name="pref_show_hotseat_qsb_title">Prikaži iskalno vrstico</string>
+    <string name="pref_show_hotseat_qsb_summary">Na dnu domačega zaslona</string>
+    <string name="drawer_open_keyboard_title">Poteg za začetek iskanja</string>
+    <string name="drawer_open_keyboard_summary">Odpri tipkovnico kadar koli predal aplikacij postane viden</string>
     <string name="title_show_google_app">Pokaži Google aplikacijo</string>
     <string name="msg_minus_one_on_left">Ko povlečete desno od glavnega domačega zaslona</string>
     <string name="msg_minus_one_on_right">Ko povlečete levo od glavnega domačega zaslona</string>
-    <string name="pref_themed_icons_title">Uporabi temske ikone v predalu</string>
-    <string name="pref_themed_icons_summary">Sledi temskim ikonam na domačem zaslonu</string>
-    <string name="desktop_show_labels">Prikaži oznake ikon na namizju</string>
-    <string name="drawer_show_labels">Prikaži oznake ikon v predalu</string>
-    <string name="drawer_open_keyboard_title">Poteg za začetek iskanja</string>
-    <string name="drawer_open_keyboard_summary">Odpri tipkovnico kadar koli predal aplikacij postane viden</string>
     <string name="pref_sleep_gesture_title">Dvojni tap za spanje</string>
     <string name="pref_sleep_gesture_summary">Dvakrat tapnite prazen prostor na domačem zaslonu, da izklopite zaslon</string>
     <string name="trust_apps_manager_name">Skrite in zaščitene aplikacije</string>
@@ -37,13 +48,4 @@
     <string name="trust_apps_help">Pomoč</string>
     <string name="trust_apps_info_hidden">Skrite aplikacije in njihovi pripomočki so skriti iz predala</string>
     <string name="trust_apps_info_protected">Zaščitene aplikacije zahtevajo overitev za odpiranje iz zaganjalnika</string>
-    <string name="pref_suggestions_title">Predlogi</string>
-    <string name="pref_suggestions_summary">Za predloge predala aplikacij in domačega zaslona</string>
-    <string name="pebble_shape_title">Kamenček</string>
-    <string name="vessel_shape_title">Posoda</string>
-    <string name="pure_square_shape_title">Kvadrat</string>
-    <string name="squircle_shape_title">Zaobljen kvadrat</string>
-    <string name="tapered_rect_shape_title">Zožen pravokotnik</string>
-    <string name="teardrop_shape_title">Solza</string>
-    <string name="rounded_rect_shape_title">Zaobljen pravokotnik</string>
 </resources>

@@ -14,19 +14,30 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">Usa le icone a tema nel drawer</string>
+    <string name="pref_themed_icons_summary">Segui lo stile delle icone utilizzato nella schermata home</string>
+    <string name="pebble_shape_title">Ciottolo</string>
+    <string name="vessel_shape_title">Recipiente</string>
+    <string name="pure_square_shape_title">Quadrato puro</string>
+    <string name="squircle_shape_title">Quadrato-cerchio</string>
+    <string name="tapered_rect_shape_title">Quadrato senza angoli</string>
+    <string name="teardrop_shape_title">Goccia</string>
+    <string name="rounded_rect_shape_title">Quadrato arrotondato</string>
+    <string name="pref_suggestions_title">Suggerimenti</string>
+    <string name="pref_suggestions_summary">Per visualizzare suggerimenti nel drawer e nella schermata Home</string>
     <string name="settings_lock_layout_title">Blocca layout</string>
     <string name="settings_lock_layout_summary_on">Non è possibile aggiungere, rimuovere e spostare icone e widget nella schermata home</string>
     <string name="settings_lock_layout_summary_off">È possibile aggiungere, rimuovere e spostare icone e widget nella schermata home</string>
     <string name="settings_edit_widgets_error">Non è possibile aggiungere widget alla schermata home</string>
+    <string name="desktop_show_labels">Mostra nomi icone nella schermata home</string>
+    <string name="drawer_show_labels">Mostra nomi icone nel drawer</string>
+    <string name="pref_show_hotseat_qsb_title">Mostra barra di ricerca</string>
+    <string name="pref_show_hotseat_qsb_summary">Nella parte inferiore della schermata home</string>
+    <string name="drawer_open_keyboard_title">Scorri per iniziare la ricerca</string>
+    <string name="drawer_open_keyboard_summary">Mostra la tastiera ogni volta che il menù delle applicazioni diventa visibile</string>
     <string name="title_show_google_app">Mostra l\'app Google</string>
     <string name="msg_minus_one_on_left">Quando scorri verso destra dalla schermata home</string>
     <string name="msg_minus_one_on_right">Quando scorri verso sinistra dalla schermata home</string>
-    <string name="pref_themed_icons_title">Usa le icone a tema nel drawer</string>
-    <string name="pref_themed_icons_summary">Segui lo stile delle icone utilizzato nella schermata home</string>
-    <string name="desktop_show_labels">Mostra nomi icone nella schermata home</string>
-    <string name="drawer_show_labels">Mostra nomi icone nel drawer</string>
-    <string name="drawer_open_keyboard_title">Scorri per iniziare la ricerca</string>
-    <string name="drawer_open_keyboard_summary">Mostra la tastiera ogni volta che il menù delle applicazioni diventa visibile</string>
     <string name="pref_sleep_gesture_title">Doppio tocco per sospendere</string>
     <string name="pref_sleep_gesture_summary">Tocca due volte lo spazio vuoto nella schermata home per spegnere lo schermo</string>
     <string name="trust_apps_manager_name">App protette &amp; nascoste</string>
@@ -37,13 +48,4 @@
     <string name="trust_apps_help">Aiuto</string>
     <string name="trust_apps_info_hidden">Le app nascoste e i loro widget sono nascosti dal drawer</string>
     <string name="trust_apps_info_protected">Le app protette richiedono l\'autenticazione per essere aperte dal launcher</string>
-    <string name="pref_suggestions_title">Suggerimenti</string>
-    <string name="pref_suggestions_summary">Per visualizzare suggerimenti nel drawer e nella schermata Home</string>
-    <string name="pebble_shape_title">Ciottolo</string>
-    <string name="vessel_shape_title">Recipiente</string>
-    <string name="pure_square_shape_title">Quadrato puro</string>
-    <string name="squircle_shape_title">Quadrato-cerchio</string>
-    <string name="tapered_rect_shape_title">Quadrato senza angoli</string>
-    <string name="teardrop_shape_title">Goccia</string>
-    <string name="rounded_rect_shape_title">Quadrato arrotondato</string>
 </resources>

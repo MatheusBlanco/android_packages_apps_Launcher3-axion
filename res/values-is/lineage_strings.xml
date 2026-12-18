@@ -14,17 +14,20 @@
      limitations under the License.
 -->
 <resources>
+    <string name="pref_themed_icons_title">Nota þemaðar táknmyndir í leiðsagnarsleða</string>
+    <string name="pref_themed_icons_summary">Fylgja þemuðum táknmyndum sem notaðar eru á heimaskjá</string>
+    <string name="pref_suggestions_title">Tillögur</string>
+    <string name="pref_suggestions_summary">Fyrir tillögur á forritasleða og heimaskjá</string>
     <string name="settings_lock_layout_title">Læsa útliti</string>
     <string name="settings_lock_layout_summary_on">Táknmyndum og viðmótshlutum er ekki hægt að bæta við, færa eða fjarlægja á heimaskjá</string>
     <string name="settings_lock_layout_summary_off">Táknmyndum og viðmótshlutum er hægt að bæta við, færa eða fjarlægja á heimaskjá</string>
     <string name="settings_edit_widgets_error">Það er ekki hægt að bæta viðmótshlutum á heimaskjáinn</string>
+    <string name="desktop_show_labels">Birta skýringar táknmynda á skjáborði</string>
+    <string name="drawer_show_labels">Birta skýringar táknmynda í leiðsagnarsleða</string>
+    <string name="pref_show_hotseat_qsb_summary">Neðst á heimaskjánum þínum</string>
     <string name="title_show_google_app">Birta Google-forrit</string>
     <string name="msg_minus_one_on_left">Þegar þú strýkur til hægri af aðal-heimaskjánum</string>
     <string name="msg_minus_one_on_right">Þegar þú strýkur til vinstri af aðal-heimaskjánum</string>
-    <string name="pref_themed_icons_title">Nota þemaðar táknmyndir í leiðsagnarsleða</string>
-    <string name="pref_themed_icons_summary">Fylgja þemuðum táknmyndum sem notaðar eru á heimaskjá</string>
-    <string name="desktop_show_labels">Birta skýringar táknmynda á skjáborði</string>
-    <string name="drawer_show_labels">Birta skýringar táknmynda í leiðsagnarsleða</string>
     <string name="trust_apps_manager_name">Falin og varin forrit</string>
     <string name="trust_apps_auth_manager">Aflæsa til að sýsla með falin og vernduð forrit</string>
     <string name="trust_apps_auth_open_app">Auðkenndu til að opna %1$s</string>
@@ -33,6 +36,4 @@
     <string name="trust_apps_help">Hjálp</string>
     <string name="trust_apps_info_hidden">Falin forrit og viðmótshlutar þeirra eru falin frá leiðsagnarsleðanum</string>
     <string name="trust_apps_info_protected">Vernduð forrit krefjast auðkenningar ef opna á þau úr ræsinum</string>
-    <string name="pref_suggestions_title">Tillögur</string>
-    <string name="pref_suggestions_summary">Fyrir tillögur á forritasleða og heimaskjá</string>
 </resources>

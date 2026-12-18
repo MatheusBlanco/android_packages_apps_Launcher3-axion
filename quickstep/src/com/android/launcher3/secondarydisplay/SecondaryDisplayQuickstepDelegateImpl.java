@@ -16,15 +16,16 @@
 package com.android.launcher3.secondarydisplay;
 
 import static androidx.lifecycle.Lifecycle.State.RESUMED;
-
-import static com.android.launcher3.taskbar.TaskbarDesktopExperienceFlags.enableAutoStashConnectedDisplayTaskbar;
 import static com.android.launcher3.util.OnboardingPrefs.ALL_APPS_VISITED_COUNT;
+import static com.android.quickstep.fallback.RecentsState.HIDDEN;
+import static com.android.quickstep.util.ActiveGestureLog.INTENT_EXTRA_LOG_TRACE_ID;
 import static com.android.window.flags.Flags.useInputReportedFocusForAccessibility;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.util.Log;
 import android.view.Display;
 import android.view.KeyEvent;
@@ -38,12 +39,11 @@ import com.android.launcher3.appprediction.PredictionRowView;
 import com.android.launcher3.dagger.ActivityContextSingleton;
 import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.taskbar.TaskbarActivityContext;
-import com.android.launcher3.taskbar.TaskbarManager;
+import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.ActivityContext;
 import com.android.quickstep.BaseContainerInterface;
 import com.android.quickstep.OverviewComponentObserver;
-import com.android.quickstep.TouchInteractionService.TISBinder;
-import com.android.quickstep.util.TISBindHelper;
+import com.android.quickstep.sysuiconnection.SysUIConnectionTracker;
 import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.window.RecentsWindowManager;
 
@@ -59,7 +59,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
 
     private final ActivityContext mActivityContext;
     private final Context mContext;
-    private final TISBindHelper mTISBindHelper;
+    private final SysUIConnectionTracker mSysUIConnectionTracker;
     private final OverviewComponentObserver mOverviewComponentObserver;
     private final OnBackAnimationCallback mOnBackInvokedCallback = new OnBackAnimationCallback() {
         @Override
@@ -113,12 +113,12 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
             OverviewComponentObserver overviewComponentObserver) {
         mContext = activityContext.asContext();
         mActivityContext = activityContext;
-        mTISBindHelper = new TISBindHelper(mContext, this::onTISConnected);
+        mSysUIConnectionTracker = SysUIConnectionTracker.get(activityContext.asContext());
         mOverviewComponentObserver = overviewComponentObserver;
+        mSysUIConnectionTracker.onConnected(activityContext, c -> onTISConnected());
     }
 
     void onDestroy() {
-        mTISBindHelper.onDestroy();
         if (mActivityContext instanceof Activity activity) {
             activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
                     mOnBackInvokedCallback);
@@ -142,39 +142,46 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
 
     @Override
     boolean enableTaskbarConnectedDisplays() {
-        return DesktopExperienceFlags.ENABLE_TASKBAR_CONNECTED_DISPLAYS.isTrue();
+        // Built-in secondary displays don't get the connected display taskbar
+        return DesktopExperienceFlags.ENABLE_TASKBAR_CONNECTED_DISPLAYS.isTrue()
+                && WindowManagerProxy.INSTANCE.get(mContext).isExternalDisplay(mContext);
     }
 
     @Override
     void openAllAppsForDisplay(int displayId) {
-        TaskbarManager taskbarManager = mTISBindHelper.getTaskbarManager();
-        if (taskbarManager == null) {
-            return;
-        }
+        var conn = mSysUIConnectionTracker.getActiveComponent().getValue();
+        if (conn == null) return;
         TaskbarActivityContext currentDisplayTaskbarContext =
-                taskbarManager.getTaskbarForDisplay(displayId);
+                conn.getTaskbarManager().getTaskbarForDisplay(displayId);
         if (currentDisplayTaskbarContext != null) {
             currentDisplayTaskbarContext.openTaskbarAllApps();
         }
     }
 
     @Override
+    void onHomeIntent(Intent intent) {
+        if (intent.hasExtra(INTENT_EXTRA_LOG_TRACE_ID)) {
+            // Recents transitions on this display launch the home intent to show the recents
+            // window on top of it, don't hide the recents window that was just shown
+            return;
+        }
+        // When recents was opened on top of the secondary display launcher, going home doesn't
+        // trigger a transition that would hide it, so hide it here instead
+        RecentsWindowManager recentsWindowManager = getVisibleRecentsWindowManager();
+        if (recentsWindowManager != null) {
+            recentsWindowManager.getStateManager().goToState(HIDDEN, false /* animated */);
+        }
+    }
+
+    @Override
     void updateStashControllerStateFlags(int displayId, boolean isVisible) {
-        if (displayId == Display.DEFAULT_DISPLAY
-                || !enableAutoStashConnectedDisplayTaskbar.isTrue()) {
+        if (displayId == Display.DEFAULT_DISPLAY) {
             return;
         }
 
-        TaskbarManager taskbarManager = mTISBindHelper.getTaskbarManager();
-        if (taskbarManager == null) {
-            return;
-        }
-        TaskbarActivityContext tac =
-                taskbarManager.getTaskbarForDisplay(displayId);
-        if (tac == null) {
-            return;
-        }
-        tac.updateStashControllerLauncherStateFlag(isVisible);
+        var conn = mSysUIConnectionTracker.getActiveComponent().getValue();
+        if (conn == null) return;
+        conn.getTaskbarManager().updateStashControllerLauncherStateFlag(displayId, isVisible);
     }
 
     @Override
@@ -212,7 +219,7 @@ public final class SecondaryDisplayQuickstepDelegateImpl extends SecondaryDispla
         }
     }
 
-    private void onTISConnected(TISBinder binder) {
+    private void onTISConnected() {
         boolean isVisible = mActivityContext.getLifecycle().getCurrentState().isAtLeast(RESUMED);
         int displayId = mActivityContext.asContext().getDisplay().getDisplayId();
         updateStashControllerStateFlags(displayId, isVisible);
