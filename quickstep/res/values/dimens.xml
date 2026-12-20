@@ -635,4 +635,23 @@
     -->
     <dimen name="desktop_windowing_freeform_task_rounded_corner_radius">16dp</dimen>
 
+    <dimen name="task_thumbnail_app_lock_icon_size">36dp</dimen>
+    <dimen name="task_hover_focus_border_width">3dp</dimen>
+    <dimen name="task_hover_focus_offset_size">2dp</dimen>
+    <dimen name="gesture_nav_window_attach_threshold">35.99dp</dimen>
+    <dimen name="recents_empty_message_drawable_padding">16dp</dimen>
+    <dimen name="recents_empty_message_icon_size">60dp</dimen>
+    <dimen name="recents_empty_message_background_size">190dp</dimen>
+    <dimen name="recents_empty_message_background_size_large">288dp</dimen>
+    <dimen name="taskbar_dragged_icon_elevation">5dp</dimen>
+    <dimen name="persistent_taskbar_icon_size">44dp</dimen>
+    <dimen name="transient_taskbar_icon_size">57dp</dimen>
+    <dimen name="taskbar_nav_button_space_inbetween">12dp</dimen>
+    <dimen name="taskbar_contextual_group_padding_start">12dp</dimen>
+    <dimen name="taskbar_contextual_group_padding_end">10dp</dimen>
+    <dimen name="taskbar_contextual_group_padding_top">10dp</dimen>
+    <dimen name="taskbar_contextual_group_padding_bottom">12dp</dimen>
+    <dimen name="bubblebar_expanded_icon_spacing_persistent_taskbar">20dp</dimen>
+    <dimen name="bubblebar_background_margin_persistent_taskbar">4dp</dimen>
+    <dimen name="bubblebar_dismiss_target_bottom_margin_above_bubble_bar">120dp</dimen>
 </resources>

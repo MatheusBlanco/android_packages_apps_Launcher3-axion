@@ -31,6 +31,7 @@ import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT
 import com.android.launcher3.LauncherSettings.Favorites.DESKTOP_ICON_FLAG
@@ -84,6 +85,9 @@ constructor(
 ) : ModelCursorWrapper(cursor) {
 
     private val itemsToRemove = IntArray()
+    private val superIconShortcutsIndex = getColumnIndex(Favorites.SUPER_ICON_SHORTCUTS)
+    val superIconShortcuts: String?
+        get() = if (superIconShortcutsIndex < 0) null else getString(superIconShortcutsIndex)
     private val restoredRows = IntArray()
     private val occupied = IntSparseArrayMap<GridOccupancy>()
 

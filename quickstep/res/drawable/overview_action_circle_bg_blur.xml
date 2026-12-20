@@ -17,7 +17,7 @@
     android:color="?android:attr/colorControlHighlight">
     <item>
         <shape android:shape="oval">
-            <solid android:color="@*android:color/surface_effect_1" />
+            <solid android:color="@*android:color/system_surface_effect_1_light" />
         </shape>
     </item>
 </ripple>
