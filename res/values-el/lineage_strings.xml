@@ -37,4 +37,15 @@
     <string name="trust_apps_info_protected">Οι προστατευόμενες εφαρμογές απαιτούν έλεγχο ταυτότητας για να ανοιχτούν από την αρχική σελίδα η το συρτάρι</string>
     <string name="pref_suggestions_title">Προτάσεις</string>
     <string name="pref_suggestions_summary">Εμφάνιση προτεινόμενων εφαρμογών στο συρτάρι &amp; την αρχική οθόνη</string>
+    <string name="pebble_shape_title">Βότσαλο</string>
+    <string name="vessel_shape_title">Σκάφος</string>
+    <string name="pure_square_shape_title">Τέλειο τετράγωνο</string>
+    <string name="squircle_shape_title">Στρογγυλεμένο τετράγωνο</string>
+    <string name="tapered_rect_shape_title">Κωνικό ορθογώνιο</string>
+    <string name="teardrop_shape_title">Δάκρυ</string>
+    <string name="rounded_rect_shape_title">Στρογγυλεμένο ορθογώνιο</string>
+    <string name="pref_show_hotseat_qsb_title">Εμφάνιση γραμμής αναζήτησης</string>
+    <string name="pref_show_hotseat_qsb_summary">Στο κάτω μέρος της αρχικής σας οθόνης</string>
+    <string name="pref_sleep_gesture_title">Διπλό πάτημα για αναστολή</string>
+    <string name="pref_sleep_gesture_summary">Πατήστε δύο φορές στον κενό χώρο της αρχικής οθόνης για απενεργοποίηση της οθόνης</string>
 </resources>

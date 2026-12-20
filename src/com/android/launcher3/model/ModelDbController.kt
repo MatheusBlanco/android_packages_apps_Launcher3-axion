@@ -34,6 +34,7 @@ import com.android.launcher3.EncryptionType.ENCRYPTED
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState.Companion.getIDP
 import com.android.launcher3.LauncherFiles
+import com.android.launcher3.AxWorkspaceGridDb
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefs.Companion.backedUpItem
 import com.android.launcher3.LauncherPrefs.Companion.get
@@ -227,6 +228,15 @@ internal constructor(
     }
 
     /** Migrates the DB. If the migration failed, it clears the DB. */
+    private fun isAxionGrid(state: DeviceGridState): Boolean =
+        AxWorkspaceGridDb.isFileName(state.dbFile) &&
+            AxWorkspaceGridDb.isValidGridSize(state.columns) &&
+            AxWorkspaceGridDb.isValidGridSize(state.rows) &&
+            AxWorkspaceGridDb.isValidGridSize(state.numHotseat)
+
+    private fun hasGridMetrics(state: DeviceGridState): Boolean =
+        state.columns > 0 && state.rows > 0 && state.numHotseat > 0
+
     @Throws(Exception::class)
     fun attemptMigrateDb(
         restoreEventLogger: LauncherRestoreEventLogger?,
@@ -252,14 +262,19 @@ internal constructor(
             // Check if the migration path from source to destination is valid before migrating.
             val sourceGridMigrationOption = from(srcDeviceState.columns, srcDeviceState.rows)
             val destinationGridMigrationOption = from(destDeviceState.columns, destDeviceState.rows)
-            if (
-                sourceGridMigrationOption != null &&
-                    destinationGridMigrationOption != null &&
-                    sourceGridMigrationOption.canMigrate(
-                        destinationGridMigrationOption,
-                        isAfterRestore,
-                    )
-            ) {
+            val canMigrateGrid =
+                (
+                    sourceGridMigrationOption != null &&
+                        destinationGridMigrationOption != null &&
+                        sourceGridMigrationOption.canMigrate(
+                            destinationGridMigrationOption,
+                            isAfterRestore,
+                        )
+                ) ||
+                    ((isAxionGrid(srcDeviceState) || isAxionGrid(destDeviceState)) &&
+                        hasGridMetrics(srcDeviceState) &&
+                        hasGridMetrics(destDeviceState))
+            if (canMigrateGrid) {
                 openHelper = createDatabaseHelper(forMigration = true, destDeviceState.dbFile)
                 gridSizeMigrationLogic.migrateGrid(
                     srcDeviceState,

@@ -598,4 +598,81 @@
     <string name="super_icon_resize">Resize icon</string>
     <string name="super_icon_frame_name">Resize icon %1$s</string>
     <string name="super_icon_resized">Icon resized to width %1$d height %2$d</string>
+    <string name="enable_app_lock">App lock</string>
+    <string name="disable_app_lock">Remove app lock</string>
+    <string name="add_to_taskbar">Add to Taskbar</string>
+    <string name="remove_from_taskbar">Remove from Taskbar</string>
+    <string name="no_room_in_taskbar">No room in the Taskbar</string>
+    <string name="app_added_to_taskbar">App added to Taskbar</string>
+    <string name="app_removed_from_taskbar">App removed from Taskbar</string>
+    <string name="remove_system_shortcut_label">Remove</string>
+    <string name="home_screen_files_context_menu_copy_label">Copy</string>
+    <string name="home_screen_files_context_menu_open_in_app_label">Open</string>
+    <string name="home_screen_files_context_menu_rename_label">Rename</string>
+    <string name="home_screen_files_context_menu_delete_permanently_label">
+        Delete permanently
+    </string>
+    <string name="home_screen_files_context_menu_move_to_trash_label">
+        Move to trash
+    </string>
+    <string name="home_screen_files_moved_to_trash_message">
+        Item moved to trash
+    </string>
+    <string name="home_screen_files_move_to_trash_error_message">
+        Can\'t move to trash. Something went wrong.
+    </string>
+    <string name="home_screen_files_restore_from_trash_error_message">
+        Can\'t undo. Go to Files app to restore.
+    </string>
+    <string name="actions_popup_menu_button">Actions</string>
+    <string name="shortcuts_popup_menu_button">Shortcuts</string>
+    <string name="actions_popup_menu_button_description">Show actions menu</string>
+    <string name="shortcuts_popup_menu_button_description">Show app shortcuts menu</string>
+    <string name="pause_app_label">Pause app</string>
+    <string name="folder_type_name">Folder</string>
+    <string name="app_folder_type_name">App folder</string>
+    <string name="apps_folder_name_format_exact"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> items</string>
+    <string name="apps_folder_name_format_exact_with_dot"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> items, has notifications</string>
+    <string name="apps_folder_name_format_overflow"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> or more items</string>
+    <string name="apps_folder_name_format_overflow_with_dot"><xliff:g id="type" example="App folder">%1$s</xliff:g>: <xliff:g id="name" example="Games">%2$s</xliff:g>, <xliff:g id="size" example="2">%3$d</xliff:g> or more items, has notifications</string>
+    <string name="files_folder_name">File folder: <xliff:g id="name" example="Documents">%1$s</xliff:g></string>
+    <string name="settings_home_organizer">Home organizer</string>
+    <string name="settings_folder_creation" translatable="false">Create Folder</string>
+    <string name="compose_developer_options_section">Jetpack Compose</string>
+    <string name="enable_composition_tracing_title">Enable composition tracing</string>
+    <string name="enable_composition_tracing_desc">Enable composition tracing when taking perfetto trace in overview</string>
+    <string name="add_to_folder_with_position">Add to <xliff:g id="name" example="Games">%1$s</xliff:g> folder. Row <xliff:g id="number" example="1">%2$s</xliff:g>, column <xliff:g id="number" example="1">%3$s</xliff:g> in <xliff:g id="string" example="Home screen 2 of 4">%4$s</xliff:g></string>
+    <string name="add_to_folder_with_app_with_position">Add to folder with <xliff:g id="name" example="Messenger">%1$s</xliff:g>. Row <xliff:g id="number" example="1">%2$s</xliff:g>, column <xliff:g id="number" example="1">%3$s</xliff:g>, in <xliff:g id="string" example="Home screen 2 of 4">%4$s</xliff:g></string>
+    <string name="create_folder_with_position">Create folder with <xliff:g id="name" example="Game">%1$s</xliff:g>. Row <xliff:g id="number" example="1">%2$s</xliff:g>, column <xliff:g id="number" example="1">%3$s</xliff:g>, in <xliff:g id="string" example="Home screen 2 of 4">%4$s</xliff:g></string>
+    <string name="resize_handle_start">Left resize handle</string>
+    <string name="resize_handle_top">Top resize handle</string>
+    <string name="resize_handle_end">Right resize handle</string>
+    <string name="resize_handle_bottom">Bottom resize handle</string>
+    <string name="tap_to_show_resize_buttons">Show resize buttons</string>
+    <string name="create_new_folder_button_text">New folder</string>
+    <string name="default_new_folder_name">New folder</string>
+    <string name="home_screen_files_rename_dialog_clear_button">Clear</string>
+    <string name="home_screen_files_rename_dialog_neutral_button">Cancel</string>
+    <string name="home_screen_files_rename_dialog_positive_button">Rename</string>
+    <string name="home_screen_files_rename_dialog_file_title">Rename file</string>
+    <string name="home_screen_files_rename_dialog_folder_title">Rename folder</string>
+    <string name="something_went_wrong">Something went wrong</string>
+    <string name="topic_category_games" translatable="false">Games</string>
+    <string name="topic_category_audio" translatable="false">Audio</string>
+    <string name="topic_category_video" translatable="false">Video</string>
+    <string name="topic_category_image" translatable="false">Image</string>
+    <string name="topic_category_social" translatable="false">Social</string>
+    <string name="topic_category_news" translatable="false">News</string>
+    <string name="topic_category_maps" translatable="false">Maps</string>
+    <string name="topic_category_productivity" translatable="false">Productivity</string>
+    <string name="topic_category_accessibility" translatable="false">Accessibility</string>
+    <string name="topic_category_most_used" translatable="false">Most Used</string>
+    <string name="topic_category_other" translatable="false">Other</string>
+    <string name="organizer_create_screen_title">Create screen</string>
+    <string name="organizer_create_screen_description" >Choose a category to add apps and widgets from your phone</string>
+    <string name="organizer_choose_layout_title">Choose layout</string>
+    <string name="workspace_functions_app_display_description" translatable="false">[PLACEHOLDER] A tool to manage the Workspace</string>
+    <string name="folder_creator_title" translatable="false">Create Folder(s)</string>
+    <string name="folder_creator_add" translatable="false">Add</string>
+    <string name="folder_creator_cancel" translatable="false">Cancel</string>
 </resources>
