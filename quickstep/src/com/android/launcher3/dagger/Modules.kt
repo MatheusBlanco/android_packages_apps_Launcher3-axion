@@ -50,7 +50,6 @@ import com.android.launcher3.logging.StatsLogManager.StatsLatencyLogger
 import com.android.launcher3.logging.StatsLogManager.StatsLogger
 import com.android.launcher3.model.WellbeingModel
 import com.android.launcher3.qsb.QsbAppWidgetHost
-import com.android.launcher3.qsb.QuickstepQsbHostImpl
 import com.android.launcher3.secondarydisplay.SecondaryDisplayDelegate
 import com.android.launcher3.secondarydisplay.SecondaryDisplayQuickstepDelegateImpl
 import com.android.launcher3.testing.TestInformationHandler
@@ -263,7 +262,6 @@ object StaticObjectModule {
     fun provideLatencyTracker(@ApplicationContext context: Context): LatencyTracker =
         LatencyTracker.getInstance(context)
 
-    @Provides fun provideQsbAppWidgetHost(): QsbAppWidgetHost = QuickstepQsbHostImpl.instance
 }
 
 @Module
