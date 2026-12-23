@@ -26,6 +26,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.RemoteViews
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import com.android.launcher3.Hotseat
@@ -39,6 +40,7 @@ import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.LauncherComponentProvider.appComponent
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.popup.PopupContainer
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.views.ActivityContext
@@ -60,6 +62,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     @VisibleForTesting val closeActions = RunnableList()
     private val activityContext: ActivityContext = ActivityContext.lookupContext(context)
     private var suppressClickAfterLongPress = false
+    private var currentRemoteViews: RemoteViews? = null
     private val hotseatSearchListener = LauncherPrefChangeListener { key ->
         if (key == LauncherPrefsExt.HOTSEAT_SEARCH_BAR.sharedPrefKey ||
             key == LauncherPrefsExt.HOTSEAT_SEARCH_PROVIDER.sharedPrefKey) {
@@ -92,6 +95,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         closeActions.executeAllAndClear()
         closeActions.add(
             oseWidgetManager.providerInfo.forEach(MAIN_EXECUTOR, this::bindWidgetView)::close
+        )
+        closeActions.add(
+            oseWidgetManager.views.forEach(MAIN_EXECUTOR) { remoteViews ->
+                currentRemoteViews = remoteViews
+                (getChildAt(0) as? QsbWidgetHostView)?.let { view ->
+                    if (remoteViews != null) view.updateAppWidget(remoteViews)
+                }
+            }::close
         )
     }
 
@@ -147,7 +158,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             return
         }
         tag = getTagInfo(provider, oseWidgetManager.getActiveWidgetId())
-        val widgetView = provider?.let { oseWidgetManager.createWidgetView(context) }
+        val widgetView = provider?.let { info ->
+            QsbWidgetHostView(context).apply {
+                setAppWidget(INVALID_APPWIDGET_ID, info)
+                currentRemoteViews?.let { updateAppWidget(it) }
+            }
+        }
         val content = widgetView ?: getDefaultView()
         content.setOnLongClickListener { onLongClick(it) }
         addView(
@@ -261,19 +277,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val optionItems = oseWidgetOptionsProvider.getOptionItems()
         if (optionItems.isEmpty()) return false
 
-        val bounds =
-            RectF(Utilities.getViewBounds(this)).apply {
-                left = centerX()
-                right = centerX()
-            }
-        showOptionsPopup(bounds, optionItems)
+        PopupContainer.showForMenuItems(activityContext, this, optionItems)
         suppressClickAfterLongPress = true
         return true
-    }
-
-    @VisibleForTesting
-    fun showOptionsPopup(bounds: RectF, optionItems: List<OptionItem>) {
-        OptionsPopupView.showNoReturn(activityContext, bounds, optionItems, true)
     }
 
     private class QsbItemInfo : ItemInfo() {

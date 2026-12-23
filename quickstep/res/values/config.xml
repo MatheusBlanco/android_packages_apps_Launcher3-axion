@@ -77,4 +77,5 @@
 
     <!-- Indicates that the color overrides set for widget picker are suitable for blur -->
     <bool name="config_widgetPickerSupportsBlurTokens">true</bool>
+    <integer name="widget_predictions_min_count">6</integer>
 </resources>

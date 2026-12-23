@@ -43,5 +43,5 @@ object OseCustomWidget : CustomWidget {
     override fun createView(
         context: Context,
         info: LauncherAppWidgetProviderInfo,
-    ): AppWidgetHostView = OseWidgetView(context).apply { autoUpdateTag = false }
+    ): AppWidgetHostView = QsbWidgetHostView(context)
 }

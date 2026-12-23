@@ -92,8 +92,4 @@ public class QsbWidgetHostView extends NavigableAppWidgetHostView {
         return v;
     }
 
-    @Override
-    protected boolean shouldAllowDirectClick() {
-        return true;
-    }
 }

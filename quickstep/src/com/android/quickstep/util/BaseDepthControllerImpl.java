@@ -100,6 +100,7 @@ public class BaseDepthControllerImpl<
     private float mDepth;
     // Used just for animating wallpaper zoom without affecting blur.
     private final AnimatedFloat mWallpaperZoomOnly = new AnimatedFloat(this::applyDepthAndBlur);
+    private float mWallpaperZoomOverride = Float.NaN;
 
     protected SurfaceControl mBaseSurface;
     protected SurfaceControl mBaseSurfaceOverride;
@@ -167,6 +168,18 @@ public class BaseDepthControllerImpl<
         }));
     }
 
+    public void setWallpaperZoomOverride(float zoom) {
+        float override = Float.isNaN(zoom)
+                ? Float.NaN : Utilities.boundToRange(zoom, 0f, 1f);
+        if (Float.compare(mWallpaperZoomOverride, override) == 0) {
+            return;
+        }
+        mWallpaperZoomOverride = override;
+        if (!Float.isNaN(override)) {
+            applyDepthAndBlur();
+        }
+    }
+
     @Override
     public MultiProperty getStateDepth() {
         return stateDepth;
@@ -230,6 +243,9 @@ public class BaseDepthControllerImpl<
         float wallpaperZoom = mDepth;
         if (Flags.enableExpressiveFolderExpansion()) {
             wallpaperZoom = Math.max(wallpaperZoom, mWallpaperZoomOnly.value);
+        }
+        if (!Float.isNaN(mWallpaperZoomOverride)) {
+            wallpaperZoom = mWallpaperZoomOverride;
         }
 
         if (windowToken != null) {

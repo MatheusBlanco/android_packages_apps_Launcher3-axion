@@ -287,7 +287,7 @@ public final class AxSmartDrawerAdapter {
             icon.applyFromApplicationInfo(app);
             icon.setCenterVertically(false);
             icon.setCompoundDrawablePadding(0);
-            icon.setTextVisibility(false);
+            icon.setContainerTextVisibility(false);
             int verticalPadding = Math.max(0, (size - icon.getIconSize()) / 2);
             icon.setPadding(0, verticalPadding, 0, 0);
             if (interactive) {

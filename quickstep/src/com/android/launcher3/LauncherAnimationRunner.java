@@ -148,11 +148,7 @@ public class LauncherAnimationRunner extends RemoteAnimationRunnerCompat {
 
         @UiThread
         private void cancel() {
-            if (mAnimator != null && mAnimator.isStarted()) {
-                mAnimator.cancel();
-            } else {
-                finish();
-            }
+            finish();
         }
 
         @UiThread

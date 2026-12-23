@@ -16,6 +16,7 @@
 
 package com.android.launcher3.folder;
 
+import static com.android.launcher3.UtilitiesKt.drawWorkspaceItemSelectionHighlight;
 import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.ICON_OVERLAP_FACTOR;
 import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW;
 import static com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer;
@@ -62,6 +63,7 @@ import com.android.launcher3.CheckLongPressHelper;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DropTarget.DragObject;
 import com.android.axion.blur.AxBlurColors;
+import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherPrefChangeListener;
 import com.android.launcher3.LauncherPrefs;
@@ -73,6 +75,7 @@ import com.android.launcher3.Reorderable;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
+import com.android.launcher3.anim.AnimatedFloat;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.dot.FolderDotInfo;
 import com.android.launcher3.dragndrop.BaseItemDragListener;
@@ -81,6 +84,7 @@ import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.dragndrop.DraggableView;
 import com.android.launcher3.graphics.AxBackdropBlurSurface;
 import com.android.launcher3.graphics.ThemeManager;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtils;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
@@ -92,10 +96,16 @@ import com.android.launcher3.model.data.FolderInfo.LabelState;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.popup.IconViewController;
 import com.android.launcher3.popup.Poppable;
 import com.android.launcher3.popup.PoppableType;
 import com.android.launcher3.popup.PopupController;
 import com.android.launcher3.touch.ItemClickHandler;
+import com.android.launcher3.touch.CustomActionsListener;
+import com.android.launcher3.touch.CustomEventsTouchHandler;
+import com.android.launcher3.touch.CustomTouchDelegate;
+import com.android.launcher3.touch.WorkspaceItemCustomActionsListener;
+import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.Thunk;
@@ -111,7 +121,7 @@ import java.util.function.Predicate;
  * An icon that can appear on in the workspace representing an {@link Folder}.
  */
 public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion,
-        DraggableView, Reorderable, Poppable {
+        DraggableView, Reorderable, Poppable, IconViewController, CustomTouchDelegate {
 
     private final MultiTranslateDelegate mTranslateDelegate = new MultiTranslateDelegate(this);
     @Thunk ActivityContext mActivity;
@@ -119,6 +129,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     public FolderInfo mInfo;
 
     private final CheckLongPressHelper mLongPressHelper;
+    // TODO(b/465247812): Remove this and overridden functions in favor of Kotlin interface
+    //  delegation, upon file conversion to Kotlin.
+    private final CustomEventsTouchHandler mCustomEventsTouchHandler;
 
     static final int DROP_IN_ANIMATION_DURATION = 400;
 
@@ -159,7 +172,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     boolean mAnimating = false;
 
-    private final Alarm mOpenAlarm = new Alarm(Looper.getMainLooper());
+    private final Alarm mOpenAlarm = new Alarm(getContext().getMainLooper());
 
     private boolean mForceHideDot;
     @ViewDebug.ExportedProperty(category = "launcher", deepExport = true)
@@ -198,7 +211,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private PreviewItemLaunchSource mPreviewItemLaunchSource;
 
     private float mScaleForReorderBounce = 1f;
-    private PopupController mPopupController;
 
     private static final Property<FolderIcon, Float> DOT_SCALE_PROPERTY
             = new Property<FolderIcon, Float>(Float.TYPE, "dotScale") {
@@ -280,7 +292,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     void updateTextVisibility() {
         boolean show = shouldShowFolderName();
         mFolderName.setVisibility(show ? VISIBLE : INVISIBLE);
-        mFolderName.setTextVisibility(show);
+        mFolderName.setContainerTextVisibility(show);
         if (show && mInfo != null && !TextUtils.isEmpty(mInfo.title)
                 && TextUtils.isEmpty(mFolderName.getText())) {
             mFolderName.setText(mInfo.title);
@@ -305,6 +317,14 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         super(context, attrs);
 
         mLongPressHelper = new CheckLongPressHelper(this);
+        mCustomEventsTouchHandler = new CustomEventsTouchHandler(this, (event) -> {
+            // Call the superclass onTouchEvent first, because sometimes it changes the state to
+            // isPressed() on an ACTION_UP
+            super.onTouchEvent(event);
+            mLongPressHelper.onTouchEvent(event);
+            // Keep receiving the rest of the events
+            return true;
+        }, this::shouldIgnoreTouchDown);
         mPreviewLayoutRule = new ClippedFolderIconLayoutRule();
         mPreviewItemManager = new PreviewItemManager(this);
         mPrefListener = key -> {
@@ -322,7 +342,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         };
         mDotParams = new DotRenderer.DrawParams();
         mDotParams.setDotColor(Themes.getAttrColor(context, R.attr.notificationDotColor));
-        mDotParams.shapeInfo = ThemeManager.INSTANCE.get(context).getIconState().getFolderShapeInfo();
+        mDotParams.shapeInfo = ThemeManager.INSTANCE.get(context).getIconState().getIconShapeInfo();
     }
 
     public static <T extends Context & ActivityContext> FolderIcon inflateFolderAndIcon(int resId,
@@ -367,6 +387,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             if (TextUtils.isEmpty(icon.mFolderName.getText()) && !TextUtils.isEmpty(folderInfo.title)) {
                 icon.mFolderName.setText(folderInfo.title);
             }
+        } else if (icon.mFolderName.shouldShowLabel()) {
+            icon.mFolderName.applyLabel(folderInfo.title);
         }
         icon.mFolderName.setCompoundDrawablePadding(0);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) icon.mFolderName.getLayoutParams();
@@ -389,10 +411,13 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         icon.setTag(folderInfo);
         icon.setOnClickListener(icon::handleClick);
+        icon.setCustomActionsListener(WorkspaceItemCustomActionsListener.INSTANCE);
         icon.mInfo = folderInfo;
         icon.mActivity = activity;
         icon.updateTextVisibility();
-        icon.mDotRenderer = grid.mDotRendererWorkSpace;
+        icon.mDotRenderer = new DotRenderer(
+                grid.getWorkspaceProfile().getIconSizePx()
+        );
 
         icon.updateDotInfo();
         icon.setContentDescription(icon.getAccessiblityTitle(folderInfo.title));
@@ -573,7 +598,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             // Account for potentially different icon sizes with non-default grid settings
             if (d.dragSource instanceof ActivityAllAppsContainerView) {
                 DeviceProfile grid = mActivity.getDeviceProfile();
-                float containerScale = (1f * grid.getWorkspaceIconProfile().getIconSizePx()
+                float containerScale = (1f * grid.getWorkspaceProfile().getIconSizePx()
                         / grid.getAllAppsProfile().getIconSizePx());
                 finalScale *= containerScale;
             }
@@ -1042,6 +1067,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     public ClippedFolderIconLayoutRule getLayoutRule() {
+        if (Flags.enableExpressiveFolderExpansion() && mPreviewLayoutRule.getIconSize() == 0) {
+            // Make sure the layout rule is initialized
+            mPreviewItemManager.recomputePreviewDrawingParams();
+        }
         return mPreviewLayoutRule;
     }
 
@@ -1184,6 +1213,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             layoutFolderName();
         }
 
+        // Draw selection highlight before super.dispatchDraw() so that it appears behind the title
+        // text.
+        if (isSelected()) {
+            drawWorkspaceItemSelectionHighlight(canvas, this);
+        }
         super.dispatchDraw(canvas);
 
         if (!mBackgroundIsVisible) return;
@@ -1296,7 +1330,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (isWorkspace || isAllApps) {
             if (shouldShowFolderName()) {
                 mFolderName.setVisibility(VISIBLE);
-                mFolderName.setTextVisibility(true);
+                mFolderName.setContainerTextVisibility(true);
                 if (mInfo != null && !TextUtils.isEmpty(mInfo.title)
                         && TextUtils.isEmpty(mFolderName.getText())) {
                     mFolderName.setText(mInfo.title);
@@ -1337,7 +1371,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
                 mFolderName.layout(textLeft, textTop, textLeft + textWidth, textTop + textHeight);
             } else {
                 mFolderName.setVisibility(INVISIBLE);
-                mFolderName.setTextVisibility(false);
+                mFolderName.setContainerTextVisibility(false);
             }
         }
     }
@@ -1351,8 +1385,11 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         }
     }
 
-    public boolean getTextVisible() {
-        return mFolderName.getVisibility() == VISIBLE;
+    @Override
+    public int getIconHeight() {
+        Rect rect = new Rect();
+        getPreviewBounds(rect);
+        return rect.height();
     }
 
     /**
@@ -1463,13 +1500,16 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (usesWorkspacePreviewLayout()) {
             return !isPointInBackground(x, y);
         }
-
         mTouchArea.set(
                 getPaddingLeft(),
                 getPaddingTop(),
                 getWidth() - getPaddingRight(),
                 getHeight() - getPaddingBottom());
         return !mTouchArea.contains((int) x, (int) y);
+    }
+
+    protected boolean shouldIgnoreTouchDown(MotionEvent event) {
+        return shouldIgnoreTouchDown(event.getX(), event.getY());
     }
 
     @Override
@@ -1581,16 +1621,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             title = getContext().getString(R.string.unnamed_folder);
         }
         int size = mInfo.getContents().size();
+        String folder_type = getContext().getString(
+                HomeScreenFilesUtils.isFeatureEnabled() ? R.string.app_folder_type_name
+                        : R.string.folder_type_name);
         if (size < MAX_NUM_ITEMS_IN_PREVIEW) {
             return getContext().getString(hasDot()
-                    ? R.string.folder_name_format_exact_with_dot
-                    : R.string.folder_name_format_exact,
-                    title, size);
+                            ? R.string.apps_folder_name_format_exact_with_dot
+                            : R.string.apps_folder_name_format_exact,
+                    folder_type, title, size);
         } else {
             return getContext().getString(hasDot()
-                    ? R.string.folder_name_format_overflow_with_dot
-                    : R.string.folder_name_format_overflow,
-                    title, MAX_NUM_ITEMS_IN_PREVIEW);
+                            ? R.string.apps_folder_name_format_overflow_with_dot
+                            : R.string.apps_folder_name_format_overflow,
+                    folder_type, title, MAX_NUM_ITEMS_IN_PREVIEW);
         }
     }
 
@@ -1604,6 +1647,27 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Override
     public PoppableType getPoppableType() {
         return PoppableType.FOLDER;
+    }
+
+    @Override
+    public MultiPropertyFactory<AnimatedFloat>.MultiProperty getFloatingViewTextAlpha() {
+        return mFolderName.getFloatingViewTextAlpha();
+    }
+
+    @Override
+    public boolean onDelegateTouchEvent(@NonNull MotionEvent event) {
+        return mCustomEventsTouchHandler.onDelegateTouchEvent(event);
+    }
+
+    @Nullable
+    @Override
+    public CustomActionsListener getCustomActionsListener() {
+        return mCustomEventsTouchHandler.getCustomActionsListener();
+    }
+
+    @Override
+    public void setCustomActionsListener(@Nullable CustomActionsListener listener) {
+        mCustomEventsTouchHandler.setCustomActionsListener(listener);
     }
 
     /**

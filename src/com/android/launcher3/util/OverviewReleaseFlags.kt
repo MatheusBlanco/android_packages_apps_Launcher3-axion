@@ -22,6 +22,8 @@ object OverviewReleaseFlags {
 
     @JvmStatic fun enableOverviewPagination() = Flags.enableOverviewPagination()
 
+    @JvmStatic fun enableGridOnlyOverview() = Flags.enableGridOnlyOverview()
+
     @JvmStatic fun enablePredictiveBackInOverview() = Flags.enablePredictiveBackInOverview()
 
     @JvmStatic

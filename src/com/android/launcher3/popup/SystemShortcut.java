@@ -9,7 +9,6 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_APP_INFO_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_DONT_SUGGEST_APP_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SYSTEM_SHORTCUT_WIDGETS_TAP;
-import static com.android.launcher3.widget.picker.model.data.WidgetPickerDataUtils.findAllWidgetsForPackageUser;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -52,7 +51,6 @@ import com.android.launcher3.util.PackageManagerHelper;
 import com.android.launcher3.util.PackageUserKey;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.Snackbar;
-import com.android.launcher3.widget.WidgetsBottomSheet;
 import com.android.launcher3.widget.picker.model.data.WidgetPickerData;
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint;
 
@@ -77,20 +75,20 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
     protected final T mTarget;
     protected final ItemInfo mItemInfo;
     protected final View mOriginalView;
-    protected final boolean mIsCollapsible;
+    public final boolean mIsCollapsible;
 
     private final AbstractFloatingViewHelper mAbstractFloatingViewHelper;
 
     public SystemShortcut(int iconResId, int labelResId, T target, ItemInfo itemInfo,
             View originalView) {
         this(iconResId, labelResId, target, itemInfo, originalView,
-                new AbstractFloatingViewHelper(), /* isCollapsible */ true);
+                AbstractFloatingViewHelper.INSTANCE, /* isCollapsible */ true);
     }
 
     public SystemShortcut(int iconResId, int labelResId, T target, ItemInfo itemInfo,
             View originalView, boolean isCollapsible) {
         this(iconResId, labelResId, target, itemInfo, originalView,
-                new AbstractFloatingViewHelper(), isCollapsible);
+                AbstractFloatingViewHelper.INSTANCE, isCollapsible);
     }
 
     public SystemShortcut(int iconResId, int labelResId, T target, ItemInfo itemInfo,
@@ -142,7 +140,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         if (packageUserKey == null) return null;
 
         final WidgetPickerData data = context.getWidgetPickerDataProvider().get();
-        if (findAllWidgetsForPackageUser(data, packageUserKey).isEmpty()) {
+        if (data.findAllWidgetsForPackageUser(packageUserKey).isEmpty()) {
             // hides widget picker shortcut if there are no widgets for the package.
             return null;
         }
@@ -169,12 +167,18 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
 
         @Override
         public void onClick(View view) {
-            if (!Utilities.isWorkspaceEditAllowed((Context) mTarget)) return;
+            if (!Utilities.isWorkspaceEditAllowed((Context) mTarget)) {
+                return;
+            }
+
             AbstractFloatingView.closeAllOpenViews(mTarget);
-            WidgetsBottomSheet widgetsBottomSheet =
-                    (WidgetsBottomSheet) mTarget.getLayoutInflater().inflate(
-                            R.layout.widgets_bottom_sheet, mTarget.getDragLayer(), false);
-            widgetsBottomSheet.populateAndShow(mItemInfo);
+            Context context = view.getContext();
+            Intent intent = new Intent(Intent.ACTION_PICK);
+            intent.putExtra(Intent.EXTRA_PACKAGE_NAME,
+                    mItemInfo.getTargetPackage());
+            intent.putExtra(Intent.EXTRA_USER, mItemInfo.user);
+            intent.setPackage(context.getPackageName());
+            context.startActivity(intent);
             mTarget.getStatsLogManager().logger().withItemInfo(mItemInfo)
                     .log(LAUNCHER_SYSTEM_SHORTCUT_WIDGETS_TAP);
         }
@@ -273,7 +277,7 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             AbstractFloatingView.closeAllOpenViewsExcept(mTarget, TYPE_FOLDER);
             DropTargetHandler dropTargetHandler =
                     ActivityContext.lookupContext(view.getContext()).getDropTargetHandler();
-            dropTargetHandler.prepareToUndoDelete();
+            dropTargetHandler.prepareToUndoDelete(mItemInfo);
             dropTargetHandler.onDeleteComplete(mItemInfo, mOriginalView);
         }
     }
@@ -594,5 +598,27 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                 Log.w(TAG, "unable to bubble, no intent: " + mItemInfo);
             }
         }
+    }
+
+    public static final Factory<ActivityContext> APP_LOCK =
+            (activity, itemInfo, originalView) -> {
+                if (!android.security.Flags.appLockApis()) {
+                    return null;
+                }
+                if (itemInfo instanceof ItemInfoWithIcon itemInfoWithIcon) {
+                    if (itemInfoWithIcon.isAppLockSupported()) {
+                        return AppLockShortcut.newInstance(activity, itemInfo, originalView,
+                                itemInfoWithIcon.isAppLockEnabled());
+                    }
+                }
+                return null;
+            };
+
+    public int getIconResId() {
+        return mIconResId;
+    }
+
+    public int getLabelResId() {
+        return mLabelResId;
     }
 }

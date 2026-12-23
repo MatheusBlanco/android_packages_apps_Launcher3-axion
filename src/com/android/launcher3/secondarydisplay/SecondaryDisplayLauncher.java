@@ -15,7 +15,9 @@
  */
 package com.android.launcher3.secondarydisplay;
 
+import static com.android.launcher3.LauncherModel.useModelRepositoryBinding;
 import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
+import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import static com.android.launcher3.util.WallpaperThemeManager.setWallpaperDependentTheme;
 
 import android.animation.Animator;
@@ -24,16 +26,21 @@ import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.app.WallpaperManager.OnColorsChangedListener;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Display;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.ViewAnimationUtils;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.UiThread;
@@ -43,13 +50,13 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BaseActivity;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DragSource;
-import com.android.launcher3.DropTarget;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.AllAppsStore;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.deviceprofile.AllAppsProfile;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragOptions;
@@ -65,6 +72,7 @@ import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.model.data.WorkspaceData;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.touch.ItemClickHandler.ItemClickProxy;
+import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.AxPcModeUtils;
 import com.android.launcher3.util.PackageUserKey;
 import com.android.launcher3.util.Preconditions;
@@ -77,16 +85,19 @@ import java.util.Set;
 /**
  * Launcher activity for secondary displays
  */
-public class SecondaryDisplayLauncher extends BaseActivity
-        implements BgDataModel.Callbacks, DragController.DragListener {
+public class SecondaryDisplayLauncher extends BaseActivity implements BgDataModel.Callbacks {
 
     private LauncherModel mModel;
     private SecondaryDragLayer mDragLayer;
     private SecondaryDragController mDragController;
     private ActivityAllAppsContainerView<SecondaryDisplayLauncher> mAppsView;
     private View mAppsButton;
+    private View mWorkspaceGrid;
+    private View mBottomSheetHandle;
+    private View mBottomSheetHandleArea;
 
     private boolean mAppDrawerShown = false;
+    private boolean mOnlyAppDrawer = false;
 
     private StringCache mStringCache;
     private SecondaryDisplayDelegate mSecondaryDisplayDelegate;
@@ -109,6 +120,8 @@ public class SecondaryDisplayLauncher extends BaseActivity
         mModel = LauncherAppState.getInstance(this).getModel();
         mDragController = new SecondaryDragController(this);
         mSecondaryDisplayDelegate = getActivityComponent().getSecondaryDisplayDelegate();
+        mOnlyAppDrawer = getResources().getBoolean(R.bool.config_secondaryLauncherOnlyAppDrawer)
+                && ApiWrapper.INSTANCE.get(this).isInternalDisplay(getDisplay());
 
         mDeviceProfile = InvariantDeviceProfile.INSTANCE.get(this)
                 .createDeviceProfileForSecondaryDisplay(this);
@@ -121,13 +134,40 @@ public class SecondaryDisplayLauncher extends BaseActivity
         mDragLayer = findViewById(R.id.drag_layer);
         mAppsView = findViewById(R.id.apps_view);
         mAppsButton = findViewById(R.id.all_apps_button);
+        mWorkspaceGrid = findViewById(R.id.workspace_grid);
+        mBottomSheetHandle = mAppsView.findViewById(R.id.bottom_sheet_handle);
+        mBottomSheetHandleArea = mAppsView.findViewById(R.id.bottom_sheet_handle_area);
+
+        if (mOnlyAppDrawer) {
+            hideSystemBars();
+            mWorkspaceGrid.setVisibility(View.GONE);
+            mAppsButton.setVisibility(View.GONE);
+            ((FrameLayout.LayoutParams) mAppsView.getLayoutParams()).gravity = Gravity.CENTER;
+            mAppsView.setBackgroundColor(Color.TRANSPARENT);
+            mAppsView.setVisibility(View.VISIBLE);
+            mBottomSheetHandle.setVisibility(View.GONE);
+            mBottomSheetHandleArea.setVisibility(View.GONE);
+        }
+
         if (mSecondaryDisplayDelegate.enableTaskbarConnectedDisplays()) {
             mAppsButton.setVisibility(View.INVISIBLE);
         }
 
-        mDragController.addDragListener(this);
-
-        mModel.addCallbacksAndLoad(this);
+        if (LauncherModel.useModelRepositoryBinding()) {
+            mModel.activate();
+            closeOnDestroy(LauncherComponentProvider.get(this)
+                    .getHomeScreenRepository()
+                    .getWorkspaceState()
+                    .forEach(MAIN_EXECUTOR, state -> {
+                        var predictionInfo = state.get(CONTAINER_ALL_APPS_PREDICTION);
+                        if (predictionInfo instanceof PredictedContainerInfo pci) {
+                            mSecondaryDisplayDelegate.setPredictedApps(pci);
+                        }
+                        return null;
+                    }));
+        } else {
+            mModel.addCallbacksAndLoad(this);
+        }
 
         // Update status bar icon color on wallpaper changes.
         mWallpaperManager = getSystemService(WallpaperManager.class);
@@ -157,6 +197,16 @@ public class SecondaryDisplayLauncher extends BaseActivity
         }
     }
 
+    private void hideSystemBars() {
+        WindowInsetsController controller = getWindow().getInsetsController();
+        if (controller == null) {
+            return;
+        }
+        controller.setSystemBarsBehavior(
+                WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        controller.hide(WindowInsets.Type.systemBars());
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -169,6 +219,8 @@ public class SecondaryDisplayLauncher extends BaseActivity
         launchPcModeIfNeeded();
 
         if (Intent.ACTION_MAIN.equals(intent.getAction())) {
+            mSecondaryDisplayDelegate.onHomeIntent(intent);
+
             // Hide keyboard.
             final View v = getWindow().peekDecorView();
             if (v != null && v.getWindowToken() != null) {
@@ -229,6 +281,10 @@ public class SecondaryDisplayLauncher extends BaseActivity
         return mAppDrawerShown;
     }
 
+    public boolean isOnlyAppDrawer() {
+        return mOnlyAppDrawer;
+    }
+
     @Override
     public ActivityAllAppsContainerView<SecondaryDisplayLauncher> getAppsView() {
         return mAppsView;
@@ -241,6 +297,7 @@ public class SecondaryDisplayLauncher extends BaseActivity
 
     @Override
     public void bindIncrementalDownloadProgressUpdated(AppInfo app) {
+        if (LauncherModel.useModelRepositoryBinding()) return;
         mAppsView.getAppsStore().updateProgressBar(app);
     }
 
@@ -296,6 +353,7 @@ public class SecondaryDisplayLauncher extends BaseActivity
     @Override
     public void bindAllApplications(AppInfo[] apps, int flags,
             Map<PackageUserKey, Integer> packageUserKeytoUidMap) {
+        if (LauncherModel.useModelRepositoryBinding()) return;
         Preconditions.assertUIThread();
         AllAppsStore appsStore = mAppsView.getAppsStore();
         appsStore.setApps(apps, flags, packageUserKeytoUidMap);
@@ -305,6 +363,8 @@ public class SecondaryDisplayLauncher extends BaseActivity
     @Override
     public void bindCompleteModel(
             @NonNull WorkspaceData itemIdMap, boolean isBindingSync) {
+        if (LauncherModel.useModelRepositoryBinding()) return;
+
         if (itemIdMap.get(CONTAINER_ALL_APPS_PREDICTION) instanceof PredictedContainerInfo pci) {
             mSecondaryDisplayDelegate.setPredictedApps(pci);
         }
@@ -312,6 +372,8 @@ public class SecondaryDisplayLauncher extends BaseActivity
 
     @Override
     public void bindItemsUpdated(@NonNull Set<ItemInfo> updates) {
+        if (LauncherModel.useModelRepositoryBinding()) return;
+
         for (ItemInfo updatedItem: updates) {
             if (updatedItem.container == CONTAINER_ALL_APPS_PREDICTION
                     && updatedItem instanceof PredictedContainerInfo pci) {
@@ -322,6 +384,7 @@ public class SecondaryDisplayLauncher extends BaseActivity
 
     @Override
     public StringCache getStringCache() {
+        if (useModelRepositoryBinding()) return super.getStringCache();
         return mStringCache;
     }
 
@@ -462,12 +525,6 @@ public class SecondaryDisplayLauncher extends BaseActivity
                     options);
         }
     }
-
-    @Override
-    public void onDragStart(DropTarget.DragObject dragObject, DragOptions options) { }
-
-    @Override
-    public void onDragEnd() { }
 
     @Override
     protected void onActivityFlagsChanged(int changeBits) {

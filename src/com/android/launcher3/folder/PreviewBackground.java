@@ -16,6 +16,7 @@
 
 package com.android.launcher3.folder;
 
+import android.graphics.Path;
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.EMPHASIZED_DECELERATE;
 import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.ICON_OVERLAP_FACTOR;
@@ -43,7 +44,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
@@ -56,6 +56,9 @@ import android.view.View;
 import android.view.animation.Interpolator;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.launcher3.celllayout.DelegatedCellDrawing;
+import com.android.launcher3.graphics.PathWrapper;
+import com.android.launcher3.graphics.ShapeDelegate;
 /**
  * This object represents a FolderIcon preview background. It stores drawing /
  * measurement
@@ -79,11 +82,11 @@ public class PreviewBackground extends DelegatedCellDrawing {
     private RadialGradient mShadowShader = null;
 
     private final Matrix mShaderMatrix = new Matrix();
-    private final Path mPath = new Path();
     private final Rect mBackgroundBounds = new Rect();
     private final Rect mTargetBackgroundBounds = new Rect();
     private final RectF mScaledBackgroundBounds = new RectF();
     private final RectF mStrokeBoundsF = new RectF();
+    private final PathWrapper mPath = new PathWrapper();
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -167,7 +170,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
             int labelHeight,
             boolean isWorkspace,
             Rect outBounds) {
-        int previewSize = grid.folderIconSizePx;
+        int previewSize = grid.getFolderProfile().getFolderIconSizePx();
 
         int backgroundWidth;
         int backgroundHeight;
@@ -265,7 +268,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         ta.recycle();
 
         DeviceProfile grid = activity.getDeviceProfile();
-        previewSize = grid.folderIconSizePx;
+        previewSize = grid.getFolderProfile().getFolderIconSizePx();
 
         boolean isWorkspace = (invalidateDelegate instanceof FolderIcon folderIcon)
                 && folderIcon.usesWorkspacePreviewLayout();
@@ -507,6 +510,15 @@ public class PreviewBackground extends DelegatedCellDrawing {
         getShape().addToPathInBounds(path, bounds);
     }
 
+    private void addShapeToPathInBounds(
+            PathWrapper wrapper,
+            RectF bounds,
+            float scale) {
+        addShapeToPathInBounds(wrapper.getPath(), bounds, scale);
+        wrapper.setBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
+        wrapper.setCornerRadius(getCornerRadius(getShape(), bounds, scale));
+    }
+
     float getDrawnCornerRadius() {
         return getCornerRadius(
                 getShape(),
@@ -535,7 +547,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
 
         } else {
             saveCount = canvas.save();
-            canvas.clipPath(getClipPath(), Region.Op.DIFFERENCE);
+            canvas.clipPath(getClipPath().getPath(), Region.Op.DIFFERENCE);
         }
 
         mShaderMatrix.setScale(shadowRadius, shadowRadius);
@@ -618,7 +630,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         drawShapeInBounds(canvas, bounds, 0.5f, mPaint);
     }
 
-    public Path getClipPath() {
+    public PathWrapper getClipPath() {
         mPath.reset();
         float scale = mScale;
 

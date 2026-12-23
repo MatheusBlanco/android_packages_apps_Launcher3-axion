@@ -50,6 +50,7 @@ public class DepthController<
         implements StateHandler<STATE> {
     public static final float DEPTH_0_PERCENT = 0f;
     public static final float DEPTH_70_PERCENT = 0.7f;
+    public static final float DEPTH_85_PERCENT = 0.85f;
 
     @VisibleForTesting
     final ViewTreeObserver.OnDrawListener mOnDrawListener = this::onContainerDraw;

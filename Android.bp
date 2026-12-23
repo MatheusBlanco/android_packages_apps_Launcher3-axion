@@ -50,6 +50,23 @@ filegroup {
         "compose/tests/**/*.kt",
     ],
 }
+filegroup {
+    name: "launcher-compose-enabled-src",
+    srcs: [
+        "compose/facade/enabled/**/*.kt",
+        "compose/facade/core/**/*.kt",
+        "compose/features/**/*.kt",
+    ],
+}
+
+filegroup {
+    name: "launcher-compose-disabled-src",
+    srcs: [
+        "compose/facade/core/**/*.kt",
+        "compose/facade/disabled/**/*.kt",
+    ],
+}
+
 
 // Source code for quickstep build, on top of launcher-src
 filegroup {
@@ -192,6 +209,88 @@ filegroup {
 
 soong_config_bool_variable {
     name: "release_enable_compose_in_launcher",
+}
+
+soong_config_module_type {
+    name: "launcher_compose_java_defaults",
+    module_type: "java_defaults",
+    config_namespace: "ANDROID",
+    bool_variables: ["release_enable_compose_in_launcher"],
+    properties: [
+        "srcs",
+        "static_libs",
+    ],
+}
+
+launcher_compose_java_defaults {
+    name: "launcher_compose_defaults",
+    soong_config_variables: {
+        release_enable_compose_in_launcher: {
+            srcs: [
+                ":launcher-compose-enabled-src",
+            ],
+            static_libs: [
+                "widget_picker_component",
+                "androidx.activity_activity-compose",
+                "androidx.compose.animation_animation-core",
+                "androidx.compose.foundation_foundation",
+                "androidx.compose.foundation_foundation-layout",
+                "androidx.compose.runtime_runtime",
+                "androidx.compose.runtime_runtime-saveable",
+                "androidx.compose.material3_material3",
+                "androidx.compose.ui_ui",
+                "androidx.compose.ui_ui-tooling-preview",
+                "androidx.compose.ui_ui-tooling",
+            ],
+            conditions_default: {
+                srcs: [
+                    ":launcher-compose-disabled-src",
+                ],
+                static_libs: [],
+            },
+        },
+    },
+}
+
+soong_config_module_type {
+    name: "quickstep_compose_java_defaults",
+    module_type: "java_defaults",
+    config_namespace: "ANDROID",
+    bool_variables: ["release_enable_compose_in_launcher"],
+    properties: [
+        "srcs",
+        "static_libs",
+    ],
+}
+
+quickstep_compose_java_defaults {
+    name: "quickstep_compose_defaults",
+    soong_config_variables: {
+        release_enable_compose_in_launcher: {
+            srcs: [
+                ":launcher-quickstep-compose-enabled-src",
+            ],
+            static_libs: [
+                "androidx.compose.runtime_runtime",
+                "androidx.compose.material3_material3",
+                "androidx.compose.material_material-icons-extended",
+                "androidx.compose.ui_ui-tooling-preview",
+                "androidx.compose.ui_ui-tooling",
+                "PlatformComposeCore",
+                "androidx.compose.ui_ui",
+                "androidx.compose.foundation_foundation",
+                "androidx.compose.foundation_foundation-layout",
+                "androidx.compose.animation_animation",
+                "androidx.compose.material_material-icons-core",
+            ],
+            conditions_default: {
+                srcs: [
+                    ":launcher-quickstep-compose-disabled-src",
+                ],
+                static_libs: [],
+            },
+        },
+    },
 }
 
 // Build config for tapl library
@@ -376,6 +475,7 @@ android_app {
     name: "Launcher3",
     defaults: [
         "launcher-non-platform-apis-defaults",
+        "launcher_compose_defaults",
     ],
 
     static_libs: [
@@ -488,6 +588,10 @@ genrule {
 // Library with all the source code and dependencies for building Launcher Go
 android_library {
     name: "Launcher3GoLib",
+    defaults: [
+        "launcher_compose_defaults",
+        "quickstep_compose_defaults",
+    ],
     srcs: [
         ":launcher-src",
         ":launcher-quickstep-src",
@@ -532,6 +636,10 @@ android_library {
 // Library with all the source code and dependencies for building Quickstep
 android_library {
     name: "Launcher3QuickStepLib",
+    defaults: [
+        "launcher_compose_defaults",
+        "quickstep_compose_defaults",
+    ],
     srcs: [
         ":launcher-src",
         ":launcher-quickstep-src",

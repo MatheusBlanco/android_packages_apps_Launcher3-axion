@@ -17,56 +17,59 @@
 package com.android.launcher3.qsb
 
 import android.appwidget.AppWidgetHost
-import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
-import android.view.GestureDetector
-import android.view.MotionEvent
-import com.android.launcher3.R
-import com.android.launcher3.dagger.ApplicationContext
-import com.android.launcher3.dagger.LauncherAppSingleton
-import javax.inject.Inject
+import android.content.ContextWrapper
+import android.widget.RemoteViews
+import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
+import com.android.launcher3.util.MutableListenableRef
+import com.android.launcher3.util.SafeCloseable
+import java.util.concurrent.CopyOnWriteArraySet
 
-@LauncherAppSingleton
-class QsbAppWidgetHost @Inject constructor(@ApplicationContext private val ctx: Context) :
-    AppWidgetHost(ctx, HOST_ID) {
+/** AppWidgetHost used for QSB */
+abstract class QsbAppWidgetHost(ctx: Context) : AppWidgetHost(WrappedContext(ctx), HOST_ID) {
 
-    private var callbacks: Callbacks? = null
-    @Volatile
+    private val currentState = MutableState()
+    private val callbacks = CopyOnWriteArraySet<MutableState>().apply { add(currentState) }
     private var activeWidgetId = INVALID_APPWIDGET_ID
-    @Volatile
-    private var activeProviderInfo: AppWidgetProviderInfo? = null
 
-    fun setCallbacks(c: Callbacks) {
-        callbacks = c
+    fun addCallbacks(c: MutableState): SafeCloseable {
+        callbacks.add(c)
+        c.providerInfo.dispatchValue(currentState.providerInfo.value)
+        c.views.dispatchValue(currentState.views.value)
+        return SafeCloseable { callbacks.remove(c) }
     }
 
+    /** Starts listening for any updates for the provided widget id */
     fun setActiveWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
-        val isSameWidget = activeWidgetId == appWidgetId
-        val isSameProvider = activeProviderInfo?.provider == info?.provider
-        if (isSameWidget && isSameProvider) return
-        if (activeWidgetId != INVALID_APPWIDGET_ID && activeWidgetId != appWidgetId) {
-            deleteAppWidgetId(activeWidgetId)
-        }
+        if (activeWidgetId == appWidgetId) return
+        if (activeWidgetId != INVALID_APPWIDGET_ID) deleteAppWidgetId(activeWidgetId)
 
         activeWidgetId = appWidgetId
-        activeProviderInfo = info
-        callbacks?.onProviderChanged(info)
+        if (appWidgetId != INVALID_APPWIDGET_ID) {
+            startUpdateListener(appWidgetId, info)
+        }
+    }
+
+    /** Starts an update listener for the [appWidgetId] with [info] */
+    protected abstract fun startUpdateListener(appWidgetId: Int, info: AppWidgetProviderInfo?)
+
+    /** Executes the [update] for all registered callbacks if [appWidgetId] is currently active */
+    protected fun updateAllCallbacks(appWidgetId: Int, update: MutableState.() -> Unit) {
+        if (appWidgetId == activeWidgetId) callbacks.forEach { update.invoke(it) }
     }
 
     fun getActiveWidgetId() = activeWidgetId
 
-    fun createActiveWidgetView(context: Context): QsbWidgetHostView? {
-        val widgetId = activeWidgetId
-        val info = activeProviderInfo ?: return null
-        if (widgetId == INVALID_APPWIDGET_ID) return null
-        return createView(context, widgetId, info) as? QsbWidgetHostView
-    }
-
+    /**
+     * Returns the currently bound widget id to this host or [INVALID_APPWIDGET_ID] if none are
+     * bound. In multiple widgets are bounds, it deletes all except the last one.
+     */
     fun getBoundWidgetId(): Int {
         val currentWidgets = appWidgetIds
         if (currentWidgets.isNotEmpty()) {
+            // Delete all widgets except the last
             for (i in 0..(currentWidgets.size - 2)) deleteAppWidgetId(currentWidgets[i])
             return currentWidgets.last()
         } else {
@@ -74,39 +77,18 @@ class QsbAppWidgetHost @Inject constructor(@ApplicationContext private val ctx: 
         }
     }
 
-    override fun onCreateView(
-        context: Context?,
-        appWidgetId: Int,
-        appWidget: AppWidgetProviderInfo?,
-    ): AppWidgetHostView = HostView(context ?: ctx)
+    private class WrappedContext(ctx: Context) : ContextWrapper(ctx) {
 
-    private class HostView(context: Context) : QsbWidgetHostView(context) {
-        init {
-            id = R.id.qsb_widget
-        }
-
-        private val gestureDetector =
-            GestureDetector(
-                context,
-                object : GestureDetector.SimpleOnGestureListener() {
-                    override fun onLongPress(e: MotionEvent) {
-                        performLongClick()
-                    }
-                },
-            )
-
-        override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-            gestureDetector.onTouchEvent(ev)
-            return super.dispatchTouchEvent(ev)
-        }
+        override fun getMainLooper() = OSE_LOOPER.looper
     }
 
-    interface Callbacks {
-
-        fun onProviderChanged(appWidget: AppWidgetProviderInfo?)
+    class MutableState {
+        val providerInfo = MutableListenableRef<AppWidgetProviderInfo?>(null)
+        val views = MutableListenableRef<RemoteViews?>(null)
     }
 
     companion object {
+        // Any fixed integer as long as it doesn't conflict with other widget hosts
         const val HOST_ID = 1025
     }
 }

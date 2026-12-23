@@ -34,13 +34,11 @@ import androidx.annotation.Nullable;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent;
-import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.popup.SystemShortcut.AppInfo;
 import com.android.launcher3.util.InstantAppResolver;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SplitConfigurationOptions.SplitPositionOption;
-import com.android.launcher3.views.ActivityContext;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.views.GroupedTaskView;
 import com.android.quickstep.views.RecentsView;
@@ -109,7 +107,8 @@ public interface TaskShortcutFactory {
 
             AppInfo.SplitAccessibilityInfo accessibilityInfo =
                     new AppInfo.SplitAccessibilityInfo(taskView.containsMultipleTasks(),
-                            TaskUtils.getTitle(taskView.getContext(), taskContainer.getTask()),
+                            TaskUtils.INSTANCE.getTitle(taskView.getContext(),
+                                    taskContainer.getTask()),
                             actionId
                     );
             return Collections.singletonList(new AppInfo(container, taskContainer.getItemInfo(),
@@ -187,7 +186,7 @@ public interface TaskShortcutFactory {
             RecentsView rv = mTarget.getOverviewPanel();
             rv.switchToScreenshot(() -> {
                 rv.finishRecentsAnimation(true /* toHome */, false /* shouldPip */, () -> {
-                    mTarget.returnToHomescreen();
+                    mTarget.returnToHomescreenAfterFreeformShortcut();
                     rv.getHandler().post(this::startActivity);
                 });
             });
@@ -230,7 +229,10 @@ public interface TaskShortcutFactory {
                     recentsView.getPagedOrientationHandler();
 
             boolean notEnoughTasksToSplit =
-                    !deviceProfile.isTaskbarPresent && recentsView.getTaskViewCount() < 2;
+                    !deviceProfile.getDeviceProperties()
+                            .getTaskbarConfiguration()
+                            .isTaskbarPresent()
+                            && recentsView.getTaskViewCount() < 2;
             boolean isTaskSplitNotSupported = !task.isDockable ||
                     (intentFlags & FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0;
 
@@ -260,7 +262,8 @@ public interface TaskShortcutFactory {
             DeviceProfile deviceProfile = container.getDeviceProfile();
             final TaskView taskView = taskContainer.getTaskView();
             final RecentsView recentsView = taskView.getRecentsView();
-            boolean isLargeTile = deviceProfile.getDeviceProperties().isTablet() && taskView.isLargeTile();
+            boolean isLargeTile = deviceProfile.getDeviceProperties().isLargeScreen()
+                    && taskView.isLargeTile();
             boolean isInExpectedScrollPosition =
                     recentsView.isTaskInExpectedScrollPosition(taskView);
             boolean shouldShowActionsButtonInstead =
@@ -278,7 +281,7 @@ public interface TaskShortcutFactory {
                 return null;
             }
 
-            int iconResId = deviceProfile.isLeftRightSplit
+            int iconResId = deviceProfile.getSysuiProfile().isLeftRightSplit()
                     ? R.drawable.ic_save_app_pair_left_right
                     : R.drawable.ic_save_app_pair_up_down;
 
@@ -365,17 +368,6 @@ public interface TaskShortcutFactory {
         }
     };
 
-    TaskShortcutFactory WELLBEING = new TaskShortcutFactory() {
-        @Override
-        public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
-                TaskContainer taskContainer) {
-            SystemShortcut<ActivityContext> wellbeingShortcut =
-                    WellbeingModel.SHORTCUT_FACTORY.getShortcut(container,
-                            taskContainer.getItemInfo(), taskContainer.getTaskView());
-            return createSingletonShortcutList(wellbeingShortcut);
-        }
-    };
-
     TaskShortcutFactory SCREENSHOT = new TaskShortcutFactory() {
         @Override
         public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
@@ -400,19 +392,6 @@ public interface TaskShortcutFactory {
         public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
                 TaskContainer taskContainer) {
             if (!taskContainer.getOverlay().isRealSnapshot()) {
-                return null;
-            }
-
-            // Modal only works with grid size tiles with enableGridOnlyOverview enabled on
-            // tablets / foldables. With enableGridOnlyOverview off, for large tiles it works,
-            // but the tile needs to be in the center of Recents / Overview.
-            boolean isTablet = container.getDeviceProfile().getDeviceProperties().isTablet();
-            RecentsView recentsView = container.getOverviewPanel();
-            boolean isLargeTileInCenterOfOverview = taskContainer.getTaskView().isLargeTile()
-                    && recentsView.isFocusedTaskInExpectedScrollPosition();
-            if (isTablet
-                    && !isLargeTileInCenterOfOverview
-                    && !enableGridOnlyOverview()) {
                 return null;
             }
 

@@ -28,7 +28,6 @@ import com.android.launcher3.AxWorkspaceStylePrefs;
 import com.android.launcher3.AxWorkspaceWidgetPrefs;
 import com.android.launcher3.allapps.AxAllAppsDisplayPrefs;
 import com.android.launcher3.allapps.AxSmartDrawerManager;
-import com.android.launcher3.dragndrop.SystemDragController;
 import com.android.launcher3.qsb.QsbAppWidgetHost;
 import com.android.launcher3.settings.AxLauncherBackupController;
 import com.android.launcher3.InvariantDeviceProfile;
@@ -153,7 +152,6 @@ public interface LauncherBaseAppComponent {
     TestInformationHandler getTestInformationHandler();
     TaskbarModeUtil getTaskbarModeUtil();
     ProductionDispatchers getProductionDispatchers();
-    SystemDragController getSystemDragController();
     AxLauncherBackupController getLauncherBackupController();
 
     /** Utility class for importing/exporting launcher layout */

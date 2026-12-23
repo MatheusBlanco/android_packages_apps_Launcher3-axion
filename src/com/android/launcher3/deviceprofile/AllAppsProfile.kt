@@ -62,6 +62,23 @@ data class AllAppsProfile(
         return copy(cellHeightPx = newCellHeightPx)
     }
 
+    fun copyWithAxionDimensions(
+        iconSizePx: Int,
+        iconTextSizePx: Float,
+        cellHeightPx: Int,
+        cellWidthPx: Int,
+        padding: Rect,
+        leftRightMargin: Int,
+    ): AllAppsProfile =
+        copy(
+            iconSizePx = iconSizePx,
+            iconTextSizePx = iconTextSizePx,
+            cellHeightPx = cellHeightPx,
+            cellWidthPx = cellWidthPx,
+            padding = padding,
+            leftRightMargin = leftRightMargin,
+        )
+
     companion object Factory {
 
         private fun calculateAllAppsBorderSpacePx(

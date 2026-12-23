@@ -74,7 +74,7 @@ public class PinnedAppsRowView extends LinearLayout implements OnDeviceProfileCh
         mActivityContext = ActivityContext.lookupContext(context);
         mAllAppsStore = mActivityContext.getActivityComponent().getAppsStore();
         mFocusHelper = new SimpleFocusIndicatorHelper(this);
-        mNumPinnedAppsPerRow = mActivityContext.getDeviceProfile().numShownAllAppsColumns;
+        mNumPinnedAppsPerRow = mActivityContext.getDeviceProfile().getAllAppsProfile().getNumShownAllAppsColumns();
         updateVisibility();
     }
 
@@ -162,7 +162,7 @@ public class PinnedAppsRowView extends LinearLayout implements OnDeviceProfileCh
 
     @Override
     public void onDeviceProfileChanged(DeviceProfile dp) {
-        mNumPinnedAppsPerRow = dp.numShownAllAppsColumns;
+        mNumPinnedAppsPerRow = dp.getAllAppsProfile().getNumShownAllAppsColumns();
         for (int i = 0; i < getChildCount(); i++) {
             mAllAppsStore.unregisterIconContainer((ViewGroup) getChildAt(i));
         }

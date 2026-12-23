@@ -72,6 +72,34 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+/** Base class for the resize frame displayed around a widget. */
+abstract class AppWidgetResizeFrameBase(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : AbstractFloatingView(context, attrs, defStyleAttr) {
+    override fun isOfType(type: Int): Boolean = (type and TYPE_WIDGET_RESIZE_FRAME) != 0
+
+    /** Retrieves the view where accessibility actions happen. */
+    abstract fun getViewForAccessibility(): View
+
+    /** When true, resize frame can be dismissed. */
+    protected fun shouldCloseResizeFrame(keyCode: Int): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_MOVE_HOME,
+            KeyEvent.KEYCODE_MOVE_END,
+            KeyEvent.KEYCODE_PAGE_UP,
+            KeyEvent.KEYCODE_PAGE_DOWN -> true
+
+            else -> false
+        }
+    }
+}
+
 private interface ResizeTarget {
     val view: View
     val itemInfo: ItemInfo

@@ -27,7 +27,7 @@ import com.android.launcher3.Flags
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherPrefsExt
 import com.android.launcher3.R
-import com.android.launcher3.util.DisplayController
+import com.android.launcher3.display.DisplayController
 
 @Composable
 internal fun HomeScreen(
@@ -192,11 +192,11 @@ private fun DoubleTapActionPreference() {
 }
 
 private fun shouldShowRotationPreference(context: Context): Boolean {
-    val info = DisplayController.INSTANCE.get(context).getInfo()
-    if (Flags.oneGridSpecs() && !info.isRotationAllowed()) {
+    val info = DisplayController.INSTANCE.get(context).info
+    if (Flags.oneGridSpecs() && !context.resources.getBoolean(R.bool.config_allowRotation)) {
         return false
     }
-    if (info.isTablet(info.realBounds)) {
+    if (info.isLargeScreen(info.realBounds)) {
         return false
     }
     return true

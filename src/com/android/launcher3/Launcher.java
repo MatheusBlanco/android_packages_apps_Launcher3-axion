@@ -464,9 +464,6 @@ public class Launcher extends StatefulActivity<LauncherState>
                 }
             }
         });
-        if (refactorTaskbarUiState()) {
-            mStateManager.setLauncherUiState(mLauncherUiState);
-        }
         mStateManager.setLauncherUiState(mLauncherUiState);
 
         mAppWidgetManager = new WidgetManagerHelper(this);
@@ -1042,6 +1039,9 @@ public class Launcher extends StatefulActivity<LauncherState>
             AccessibilityManagerCompat.sendTestProtocolEventToTest(
                     this, LAUNCHER_ACTIVITY_LOST_WINDOW_FOCUS_MESSAGE);
         }
+        if (hasFocus) {
+            applyWorkspaceStylePrefs();
+        }
     }
 
     private void logStopAndResume(boolean isResume) {
@@ -1081,7 +1081,7 @@ public class Launcher extends StatefulActivity<LauncherState>
             ItemInstallQueue.INSTANCE.get(this).pauseModelPush(FLAG_DRAG_AND_DROP);
             getRotationHelper().setCurrentStateRequest(REQUEST_LOCK);
 
-            if (state == SPRING_LOADED) {
+            if (state == com.android.launcher3.LauncherState.SPRING_LOADED) {
                 mWorkspace.showPageIndicatorAtCurrentScroll();
             }
             mWorkspace.setClipChildren(false);
@@ -1172,24 +1172,11 @@ public class Launcher extends StatefulActivity<LauncherState>
             mShakeDetector.start();
         }
 
-        if (mDeferOverlayCallbacks) {
-            scheduleDeferredCheck();
-        } else {
-            mOverlayManager.onActivityResumed();
-        }
         applyWorkspaceStylePrefs();
 
         mLauncherUiState.setIsResumedActivity(true);
         DragView.removeAllViews(this);
         TraceHelper.INSTANCE.endSection();
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            applyWorkspaceStylePrefs();
-        }
     }
 
     @Override
@@ -1336,7 +1323,7 @@ public class Launcher extends StatefulActivity<LauncherState>
 
                 View dropOverView = layout.getChildAt(cellXY[0], cellXY[1]);
                 if (dropOverView instanceof FolderIcon folderIcon
-                        && mWorkspace.addToKnownFolderIfNecessary(folderIcon, dragObject, true)) {
+                        && mWorkspace.addToExistingFolder(folderIcon, dragObject, true)) {
                     return;
                 }
             } else {
@@ -1699,7 +1686,6 @@ public class Launcher extends StatefulActivity<LauncherState>
                 mWorkspaceStylePreferenceListener);
         mWorkspaceWidgetPrefs.removeChangeListener(LauncherPrefs.get(this),
                 mWorkspaceWidgetPreferenceListener);
-        PluginManagerWrapper.INSTANCE.get(this).removePluginListener(this);
 
         mModel.removeCallbacks(modelCallbacks);
         mRotationHelper.destroy();
@@ -1740,11 +1726,6 @@ public class Launcher extends StatefulActivity<LauncherState>
      * the number of pages/workspaces.
      */
     public void updatePaginationArrowVisibilities() {
-        if (shouldEnableMouseInteractionChanges(mWorkspace.getContext())) {
-            int visibilityStatus = mWorkspace.getPageCount() > 1 ? View.VISIBLE : View.GONE;
-            mLeftArrow.setVisibility(visibilityStatus);
-            mRightArrow.setVisibility(visibilityStatus);
-        }
     }
 
     /**
@@ -1752,12 +1733,6 @@ public class Launcher extends StatefulActivity<LauncherState>
      * one end or the other.
      */
     public void updatePaginationArrowAlphas() {
-        if (shouldEnableMouseInteractionChanges(mWorkspace.getContext())) {
-            mLeftArrow.setAlpha(
-                    0 == mWorkspace.getCurrentPage() ? DISABLED_ARROW_OPACITY : FULLY_OPAQUE);
-            mRightArrow.setAlpha(mWorkspace.getPageCount() == mWorkspace.getCurrentPage() + 1
-                    ? DISABLED_ARROW_OPACITY : FULLY_OPAQUE);
-        }
     }
 
     public LauncherAccessibilityDelegate getAccessibilityDelegate() {

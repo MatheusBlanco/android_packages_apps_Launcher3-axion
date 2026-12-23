@@ -241,6 +241,7 @@ constructor(
         val fileShape: ShapeDelegate,
     ) {
         val iconShapeInfo = IconShapeInfo.fromPath(iconShape.getPath(), DEFAULT_PATH_SIZE_INT)
+        fun toUniqueId() = "$themeCode,$isCircle"
     }
 
     private fun IconState.closeController() {

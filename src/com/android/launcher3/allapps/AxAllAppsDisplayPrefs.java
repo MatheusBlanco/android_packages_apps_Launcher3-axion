@@ -101,17 +101,14 @@ public final class AxAllAppsDisplayPrefs extends AxPreferenceFeature {
         int cellHeight = Math.max(minHeight, scale(profile.getCellHeightPx(), rowPercent));
         int cellWidth = Math.max(iconSize + 2 * profile.getIconDrawablePaddingPx(),
                 profile.getCellWidthPx());
-        deviceProfile.setAllAppsProfile(profile.copy(profile.getBorderSpacePx(), cellHeight,
-                iconSize, labelSize, profile.getIconDrawablePaddingPx(),
-                profile.getMaxAllAppsTextLineCount(), cellWidth));
         int paddingPercent = getPercent(context, ALL_APPS_DRAWER_SIDE_PADDING_SCALE, 0,
                 MAX_PERCENT);
-        deviceProfile.allAppsPadding.left = scale(deviceProfile.allAppsPadding.left,
-                paddingPercent);
-        deviceProfile.allAppsPadding.right = scale(deviceProfile.allAppsPadding.right,
-                paddingPercent);
-        deviceProfile.allAppsLeftRightMargin = scale(deviceProfile.allAppsLeftRightMargin,
-                paddingPercent);
+        android.graphics.Rect padding = new android.graphics.Rect(profile.getPadding());
+        padding.left = scale(padding.left, paddingPercent);
+        padding.right = scale(padding.right, paddingPercent);
+        int leftRightMargin = scale(profile.getLeftRightMargin(), paddingPercent);
+        deviceProfile.setAllAppsProfile(profile.copyWithAxionDimensions(
+                iconSize, labelSize, cellHeight, cellWidth, padding, leftRightMargin));
     }
 
     private static int getPercent(Context context, ConstantItem<Integer> item) {

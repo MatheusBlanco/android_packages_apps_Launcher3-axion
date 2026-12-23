@@ -342,11 +342,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
-    protected LauncherOverlayManager getDefaultOverlay() {
-        return new OverlayCallbackImpl(this);
-    }
-
-    @Override
     protected void setupViews() {
         getAppWidgetHolder().setOnViewCreationCallback(new QuickstepInteractionHandler(this));
         setupBlurState();
@@ -642,8 +637,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 .setLauncherKeepClearAreaHeight(visible,
                         profile.getHotseatProfile().getBarSizePx());
         if (state == NORMAL && !inTransition) {
-            ((RecentsView) getOverviewPanel()).setSwipeDownShouldLaunchApp(false);
-        }
+            }
     }
 
     @Override

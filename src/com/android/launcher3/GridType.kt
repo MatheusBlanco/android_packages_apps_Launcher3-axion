@@ -30,6 +30,9 @@ annotation class GridType {
     companion object {
         /** These are standard grids. */
         const val GRID_TYPE_STANDARD = 1
+        /** Legacy aliases kept for compatibility with existing Axion grid code. */
+        const val GRID_TYPE_ONE_GRID = 1
+        const val GRID_TYPE_NON_ONE_GRID = 2
         /** These are desktop grids that use landscape optimized grid spec. */
         const val GRID_TYPE_LANDSCAPE_OPTIMIZED_GRID = 4
         /** These are desktop grid specs that are optimized for both landscape and portrait. */

@@ -23,6 +23,7 @@ import android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
 import android.appwidget.AppWidgetProviderInfo
 import android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_SEARCHBOX
 import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL
+import android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -42,11 +43,10 @@ import com.android.launcher3.LauncherPrefsExt
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
+import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.qsb.OSEManager.Companion.OSE_LOOPER
 import com.android.launcher3.qsb.OSEManager.OSEInfo
-import com.android.launcher3.qsb.QsbAppWidgetHost.Callbacks
 import com.android.launcher3.util.DaggerSingletonTracker
-import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.PackageUserKey
 import com.android.launcher3.widget.WidgetManagerHelper
 import com.android.launcher3.widget.util.WidgetSizeHandler
@@ -68,50 +68,61 @@ constructor(
     private val idp: InvariantDeviceProfile,
     private val launcherPrefs: LauncherPrefs,
     tracker: DaggerSingletonTracker,
+    themePreference: ThemePreference,
 ) {
 
-    private val mutableProviderInfo = MutableListenableRef<AppWidgetProviderInfo?>(null)
-    val providerInfo = mutableProviderInfo.asListenable()
+    private val mutableState = QsbAppWidgetHost.MutableState()
+    val providerInfo = mutableState.providerInfo.asListenable()
+    val views = mutableState.views.asListenable()
 
     private val executor = OSE_LOOPER
-    private var lastOseInfo = OSEInfo()
-    private val searchPreferenceListener =
-        LauncherPrefChangeListener {
-            executor.execute { updateSearchWidget(lastOseInfo) }
-        }
+
+    private var lastOseInfo: OSEInfo? = null
+    private val searchPreferenceListener = LauncherPrefChangeListener {
+        executor.execute { lastOseInfo?.let { updateSearchWidget(it) } }
+    }
 
     init {
-        widgetHost.setCallbacks(
-            object : Callbacks {
-
-                override fun onProviderChanged(appWidget: AppWidgetProviderInfo?) =
-                    mutableProviderInfo.dispatchValue(appWidget)
-            }
-        )
-        widgetHost.startListening()
-
+        tracker.addCloseable(widgetHost.addCallbacks(mutableState))
         tracker.addCloseable(oseManager.oseInfo.forEach(executor, this::handleOseInfoUpdate))
         launcherPrefs.addListener(
             searchPreferenceListener,
             LauncherPrefsExt.HOTSEAT_SEARCH_BAR,
             LauncherPrefsExt.HOTSEAT_SEARCH_PROVIDER,
         )
-
-        val idpListener = OnIDPChangeListener { updateWidgetSizeAsync() }
-        idp.addOnChangeListener(idpListener)
         tracker.addCloseable {
             launcherPrefs.removeListener(
                 searchPreferenceListener,
                 LauncherPrefsExt.HOTSEAT_SEARCH_BAR,
                 LauncherPrefsExt.HOTSEAT_SEARCH_PROVIDER,
             )
-            idp.removeOnChangeListener(idpListener)
-            widgetHost.stopListening()
+        }
+
+        val idpListener = OnIDPChangeListener { updateWidgetSizeAsync() }
+        idp.addOnChangeListener(idpListener)
+        tracker.addCloseable(themePreference.forEach(executor) { updateWidgetSizeAsync() })
+        tracker.addCloseable { idp.removeOnChangeListener(idpListener) }
+
+        try {
+            val prefs = LauncherPrefs.get(context)
+            val listener = LauncherPrefChangeListener { key ->
+                if (key == LauncherPrefs.SHOW_HOTSEAT_QSB.sharedPrefKey) {
+                    executor.execute { handleQsbPreferenceChange() }
+                }
+            }
+            prefs.addListener(listener, LauncherPrefs.SHOW_HOTSEAT_QSB)
+            tracker.addCloseable { prefs.removeListener(listener, LauncherPrefs.SHOW_HOTSEAT_QSB) }
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Failed to register QSB preference listener", e)
         }
     }
 
     private fun handleOseInfoUpdate(info: OSEInfo) {
         lastOseInfo = info
+        if (!LauncherPrefs.isHotseatQsbEnabled(context) || !isSearchBarEnabled(launcherPrefs)) {
+            releaseActiveWidget()
+            return
+        }
         updateSearchWidget(info)
     }
 
@@ -123,17 +134,17 @@ constructor(
                 AppWidgetManager.getInstance(context).getAppWidgetInfo(currentWidgetId)
             else null
 
-        // Everything is in order
-        if (currentInfo?.provider == searchWidget?.provider) {
-            widgetHost.setActiveWidget(currentWidgetId, currentInfo)
-            updateWidgetSizeAsync()
-            return
-        }
-
         // If there is no possible search widget, switch to a null view
         if (searchWidget == null) {
             widgetHost.setActiveWidget(INVALID_APPWIDGET_ID, null)
             dispatchNullValues()
+            return
+        }
+
+        // Everything is in order
+        if (currentInfo?.provider == searchWidget.provider) {
+            widgetHost.setActiveWidget(currentWidgetId, currentInfo)
+            updateWidgetSizeAsync()
             return
         }
 
@@ -159,6 +170,19 @@ constructor(
         }
     }
 
+    private fun handleQsbPreferenceChange() {
+        if (LauncherPrefs.isHotseatQsbEnabled(context) && isSearchBarEnabled(launcherPrefs)) {
+            lastOseInfo?.let { handleOseInfoUpdate(it) }
+        } else {
+            releaseActiveWidget()
+        }
+    }
+
+    private fun releaseActiveWidget() {
+        widgetHost.setActiveWidget(INVALID_APPWIDGET_ID, null)
+        dispatchNullValues()
+    }
+
     private fun updateWidgetSizeAsync() {
         val widgetId = widgetHost.getActiveWidgetId()
         if (widgetId != INVALID_APPWIDGET_ID) {
@@ -167,13 +191,11 @@ constructor(
     }
 
     private fun dispatchNullValues() {
-        if (mutableProviderInfo.value != null) mutableProviderInfo.dispatchValue(null)
+        if (mutableState.providerInfo.value != null) mutableState.providerInfo.dispatchValue(null)
+        if (mutableState.views.value != null) mutableState.views.dispatchValue(null)
     }
 
     fun getActiveWidgetId() = widgetHost.getActiveWidgetId()
-
-    fun createWidgetView(context: Context): QsbWidgetHostView? =
-        widgetHost.createActiveWidgetView(context)
 
     fun canConfigure(): Boolean =
         widgetHost.getActiveWidgetId() != INVALID_APPWIDGET_ID &&
@@ -235,8 +257,7 @@ constructor(
 
         @JvmStatic
         fun getAvailableSearchWidgets(context: Context): List<AppWidgetProviderInfo> =
-            getSearchWidgets(context, null)
-                .distinctBy { it.provider.packageName }
+            getSearchWidgets(context, null).distinctBy { it.provider.packageName }
 
         @JvmStatic
         fun getSearchWidgetPackageName(context: Context): String? {
@@ -255,7 +276,15 @@ constructor(
 
         @VisibleForTesting
         fun findSearchWidgetForPackage(context: Context, pkg: String): AppWidgetProviderInfo? {
-            return getSearchWidgets(context, PackageUserKey(pkg, myUserHandle())).firstOrNull()
+            val allEligibleWidgets =
+                WidgetManagerHelper(context)
+                    .getAllProviders(PackageUserKey(pkg, myUserHandle()))
+                    .filter(::isEligibleWidget)
+            val allSearchBoxWidgets =
+                allEligibleWidgets.filter { (it.widgetCategory and WIDGET_CATEGORY_SEARCHBOX) != 0 }
+            return allSearchBoxWidgets.firstOrNull {
+                (it.widgetFeatures and WIDGET_FEATURE_HIDE_FROM_PICKER) == 0
+            } ?: allSearchBoxWidgets.firstOrNull() ?: allEligibleWidgets.firstOrNull()
         }
 
         private fun resolveSearchWidget(
@@ -296,7 +325,7 @@ constructor(
         ): List<AppWidgetProviderInfo> =
             WidgetManagerHelper(context)
                 .getAllProviders(packageUserKey)
-                .filter { isEligibleSearchWidget(it) }
+                .filter(::isEligibleSearchWidget)
 
         private fun isEligibleWidget(info: AppWidgetProviderInfo): Boolean =
             info.configure == null ||

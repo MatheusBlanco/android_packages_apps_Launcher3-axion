@@ -80,7 +80,7 @@ interface TaskViewShortFactory {
             val recentsView = taskView.recentsView ?: return
             dismissTaskMenuView()
             forceStopTaskPackages(mTarget.asContext(), taskView)
-            recentsView.dismissTaskView(taskView, true, true)
+            recentsView.dismissTaskView(taskView, /* removeTask= */ true)
             mTarget.statsLogManager
                 .logger()
                 .withItemInfo(taskView.itemInfo)
@@ -105,7 +105,7 @@ interface TaskViewShortFactory {
             val recentsView = taskView.recentsView ?: return
             dismissTaskMenuView()
             forceStopTaskPackages(mTarget.asContext(), taskView)
-            recentsView.dismissTaskView(taskView, true, true)
+            recentsView.dismissTaskView(taskView, /* removeTask= */ true)
         }
     }
 

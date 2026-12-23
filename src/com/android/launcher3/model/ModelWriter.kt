@@ -256,6 +256,19 @@ open class ModelWriter(
 
     override fun getNotifier(): LauncherUiStateNotifier = launcherStateNotifier
 
+    override fun prepareToUndoDelete() {
+        suspendWrites()
+    }
+
+    override fun commitDelete() {
+        resumeWrites(null, false)
+    }
+
+    override fun abortDelete() {
+        resumeWrites(null, true)
+        model.reloadIfActive("abortDelete")
+    }
+
     /** Updates the location properties of the item */
     fun updateItemModel(item: ItemInfo, container: Int, screenId: Int, cellX: Int, cellY: Int) {
         val modelPos = cellPosMapper.mapPresenterToModel(cellX, cellY, screenId, container)

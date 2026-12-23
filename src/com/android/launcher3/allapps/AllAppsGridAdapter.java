@@ -76,7 +76,7 @@ public class AllAppsGridAdapter extends BaseAllAppsAdapter {
         mGridLayoutMgr = new AppsGridLayoutManager(context);
         mGridLayoutMgr.setSpanSizeLookup(new GridSpanSizer());
         setAppsPerRow(AxAllAppsDisplayPrefs.INSTANCE.get(context).getDrawerColumns(context,
-                activityContext.getDeviceProfile().numShownAllAppsColumns));
+                activityContext.getDeviceProfile().getAllAppsProfile().getNumShownAllAppsColumns()));
     }
 
     /**

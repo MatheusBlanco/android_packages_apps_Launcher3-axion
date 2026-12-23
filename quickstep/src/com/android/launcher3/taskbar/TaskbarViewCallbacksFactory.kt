@@ -80,7 +80,7 @@ open class TaskbarViewCallbacksFactory @Inject constructor() {
     companion object {
         @JvmStatic
         fun newInstance(context: Context): TaskbarViewCallbacksFactory {
-            return LauncherComponentProvider.get(context).getTaskbarViewCallbacksFactory()
+            return TaskbarViewCallbacksFactory()
         }
     }
 }

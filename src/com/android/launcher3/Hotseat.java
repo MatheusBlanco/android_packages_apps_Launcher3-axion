@@ -31,7 +31,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewDebug;
@@ -43,9 +42,13 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.ShortcutAndWidgetContainer.TranslationProvider;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
+import com.android.launcher3.dagger.LauncherComponentProvider;
+import com.android.launcher3.dragndrop.SystemDragItemInfo;
 import com.android.launcher3.graphics.AxBackdropBlurSurface;
 import com.android.launcher3.graphics.DockBackgroundStyle;
+import com.android.launcher3.homescreenfiles.HomeScreenFilesUtilsKt;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.qsb.OseWidgetManager;
 import com.android.launcher3.util.HorizontalInsettableView;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
@@ -54,6 +57,7 @@ import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.launcher3.util.MultiTranslateDelegate;
 import com.android.launcher3.util.MultiValueAlpha;
 import com.android.launcher3.views.ActivityContext;
+import com.android.launcher3.widget.PendingAddWidgetInfo;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -93,13 +97,13 @@ public class Hotseat extends CellLayout implements Insettable {
     private Workspace<?> mWorkspace;
     private boolean mSendTouchToWorkspace;
     private final MultiValueAlpha mIconsAlphaChannels;
-    private final MultiValueAlpha mQsbAlphaChannels;
+    private final @Nullable MultiValueAlpha mQsbAlphaChannels;
 
     private @Nullable MultiProperty mQsbTranslationX;
 
     private final MultiPropertyFactory mIconsTranslationXFactory;
 
-    private final View mQsb;
+    private final @Nullable View mQsb;
     private final Rect mInsets = new Rect();
 
     private final AxBackdropBlurSurface mDockBlurSurface;
@@ -132,7 +136,7 @@ public class Hotseat extends CellLayout implements Insettable {
 
     public Hotseat(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        mQsb = LayoutInflater.from(context).inflate(R.layout.qsb_container_hotseat, this, false);
+        mQsb = LauncherComponentProvider.get(context).getQsbWidgetFactory().createView(this);
 
         addView(mQsb);
         mIconsAlphaChannels = new MultiValueAlpha(getShortcutsAndWidgets(),
@@ -211,6 +215,14 @@ public class Hotseat extends CellLayout implements Insettable {
         return mHasVerticalHotseat;
     }
 
+    /** Returns whether the hotseat is a valid drop target for the specified drag object. */
+    public boolean isValidDropTarget(DropTarget.DragObject dragObject) {
+        final ShortcutAndWidgetContainer shortcutAndWidgetContainer = getShortcutsAndWidgets();
+        return shortcutAndWidgetContainer != null
+                && shortcutAndWidgetContainer.getVisibility() == View.VISIBLE
+                && isSupportedDrag(dragObject);
+    }
+
     public void resetLayout(boolean hasVerticalHotseat) {
         ActivityContext activityContext = ActivityContext.lookupContext(getContext());
         boolean bubbleBarEnabled = activityContext.isBubbleBarEnabled();
@@ -224,12 +236,12 @@ public class Hotseat extends CellLayout implements Insettable {
                 getShortcutsAndWidgets().setTranslationProvider(
                         cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
                 if (dp.isHotseatQsbEnabled()
-                        && dp.hotseatQsbWidth > 0
+                        && dp.getHotseatQsbWidth() > 0
                         && mQsb instanceof HorizontalInsettableView) {
                     HorizontalInsettableView insettableQsb = (HorizontalInsettableView) mQsb;
                     final float insetFraction =
-                            (float) dp.getWorkspaceIconProfile().getIconSizePx()
-                                    / dp.hotseatQsbWidth;
+                            (float) dp.getWorkspaceProfile().getIconSizePx()
+                                    / dp.getHotseatProfile().getQsbWidth();
                     // post this to the looper so that QSB has a chance to redraw itself, e.g.
                     // after device rotation
                     mQsb.post(() -> insettableQsb.setHorizontalInsets(insetFraction));
@@ -244,9 +256,9 @@ public class Hotseat extends CellLayout implements Insettable {
 
         resetCellSize(dp);
         if (hasVerticalHotseat) {
-            setGridSize(1, dp.numShownHotseatIcons);
+            setGridSize(1, dp.getHotseatProfile().getNumShownIcons());
         } else {
-            setGridSize(dp.numShownHotseatIcons, 1);
+            setGridSize(dp.getHotseatProfile().getNumShownIcons(), 1);
         }
     }
 
@@ -291,13 +303,15 @@ public class Hotseat extends CellLayout implements Insettable {
         //TODO(b/381109832) refactor & simplify adjustment logic
         boolean shouldAdjustQsb =
                 dp.isHotseatQsbEnabled()
-                        && dp.hotseatQsbWidth > 0
+                        && dp.getHotseatQsbWidth() > 0
                         && (shouldAdjustHotseat
                                 || (shouldAdjust && dp.shouldAlignBubbleBarWithQSB()));
         if (mQsb instanceof HorizontalInsettableView horizontalInsettableQsb) {
             final float currentInsetFraction = horizontalInsettableQsb.getHorizontalInsets();
             final float targetInsetFraction = shouldAdjustQsb
-                    ? (float) dp.getWorkspaceIconProfile().getIconSizePx() / dp.hotseatQsbWidth : 0;
+                    ? (float) dp.getWorkspaceProfile().getIconSizePx() / dp.getHotseatProfile()
+                    .getQsbWidth()
+                    : 0;
             ValueAnimator qsbAnimator =
                     ValueAnimator.ofFloat(currentInsetFraction, targetInsetFraction);
             qsbAnimator.addUpdateListener(animation -> {
@@ -325,39 +339,43 @@ public class Hotseat extends CellLayout implements Insettable {
         int extraQsbTopInset = 0;
 
         if (grid.isVerticalBarLayout()) {
-            mQsb.setVisibility(View.GONE);
+            if (mQsb != null) {
+                mQsb.setVisibility(View.GONE);
+            }
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             if (grid.isSeascape()) {
                 lp.gravity = Gravity.LEFT;
-                lp.width = grid.hotseatBarSizePx + insets.left;
+                lp.width = grid.getHotseatProfile().getBarSizePx() + insets.left;
             } else {
                 lp.gravity = Gravity.RIGHT;
-                lp.width = grid.hotseatBarSizePx + insets.right;
+                lp.width = grid.getHotseatProfile().getBarSizePx() + insets.right;
             }
         } else {
             boolean showQsb = OseWidgetManager.isSearchBarEnabled(getContext());
-            mQsb.setVisibility(showQsb ? View.VISIBLE : View.GONE);
+            if (mQsb != null) {
+                mQsb.setVisibility(showQsb ? View.VISIBLE : View.GONE);
+            }
             lp.gravity = Gravity.BOTTOM;
             lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
             if (showQsb) {
                 extraQsbTopInset = Math.max(0,
                         (grid.getQsbOffsetY() + grid.getHotseatQsbHeight())
-                                - grid.hotseatBarSizePx);
+                                - grid.getHotseatProfile().getBarSizePx());
             }
-            lp.height = grid.hotseatBarSizePx + extraQsbTopInset;
+            lp.height = grid.getHotseatProfile().getBarSizePx() + extraQsbTopInset;
         }
 
         Rect padding = grid.getHotseatLayoutPadding(getContext());
         boolean searchEnabled = OseWidgetManager.isSearchBarEnabled(getContext());
         boolean minimal = OseWidgetManager.isMinimalSearchBar(getContext());
-        boolean fixedDockLayout = minimal && !grid.isVerticalBarLayout() && !grid.isQsbInline
-                && !grid.isTaskbarPresent;
+        boolean fixedDockLayout = minimal && !grid.isVerticalBarLayout() && !grid.getHotseatProfile().isQsbInline()
+                && !grid.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent();
         int paddingTop;
         if (fixedDockLayout) {
             // Keep the dock icon row anchored to the bottom of the hotseat while the minimal
             // search pill is shown.
-            int bottomMargin = grid.hotseatBarBottomSpacePx;
-            int cellHeight = grid.hotseatCellHeightPx;
+            int bottomMargin = grid.getHotseatProfile().getBarBottomSpacePx();
+            int cellHeight = grid.getHotseatProfile().getCellHeightPx();
             padding.bottom = bottomMargin;
             padding.top = lp.height - bottomMargin - cellHeight;
             paddingTop = padding.top;
@@ -426,18 +444,28 @@ public class Hotseat extends CellLayout implements Insettable {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
+        if (mQsb == null || mQsb.getVisibility() == View.GONE) {
+            return;
+        }
+
         DeviceProfile dp = mActivity.getDeviceProfile();
-        int qsbWidth = dp.isHotseatQsbEnabled() ? dp.hotseatQsbWidth : 0;
+        int qsbWidth = dp.isHotseatQsbEnabled() ? dp.getHotseatQsbWidth() : 0;
         int qsbHeight = OseWidgetManager.isMinimalSearchBar(getContext())
                 ? getResources().getDimensionPixelSize(R.dimen.qsb_minimal_height)
                 : dp.getHotseatQsbHeight();
-        mQsb.measure(makeMeasureSpec(qsbWidth, MeasureSpec.EXACTLY),
-                makeMeasureSpec(qsbHeight, MeasureSpec.EXACTLY));
+        if (mQsb != null) {
+            mQsb.measure(makeMeasureSpec(qsbWidth, MeasureSpec.EXACTLY),
+                    makeMeasureSpec(qsbHeight, MeasureSpec.EXACTLY));
+        }
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
+
+        if (mQsb == null || mQsb.getVisibility() == View.GONE) {
+            return;
+        }
 
         int qsbMeasuredWidth = mQsb.getMeasuredWidth();
         int qsbMeasuredHeight = mQsb.getMeasuredHeight();
@@ -448,7 +476,7 @@ public class Hotseat extends CellLayout implements Insettable {
         }
         int left;
         DeviceProfile dp = mActivity.getDeviceProfile();
-        if (!dp.isQsbInline && !dp.isVerticalBarLayout() && !dp.isTaskbarPresent
+        if (!dp.getHotseatProfile().isQsbInline() && !dp.isVerticalBarLayout() && !dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()
                 && OseWidgetManager.isMinimalSearchBar(getContext())) {
             ShortcutAndWidgetContainer icons = getShortcutsAndWidgets();
             int iconsTop = icons != null ? icons.getTop() : getPaddingTop();
@@ -467,8 +495,8 @@ public class Hotseat extends CellLayout implements Insettable {
             updateDockBounds();
             return;
         }
-        if (dp.isQsbInline) {
-            int qsbSpace = dp.hotseatBorderSpace;
+        if (dp.getHotseatProfile().isQsbInline()) {
+            int qsbSpace = dp.getHotseatProfile().getBorderSpace();
             left = Utilities.isRtl(getResources()) ? r - getPaddingRight() + qsbSpace
                     : l + getPaddingLeft() - qsbMeasuredWidth - qsbSpace;
         } else {
@@ -542,7 +570,7 @@ public class Hotseat extends CellLayout implements Insettable {
             // The minimal pill is drawn as its own capsule above the dock.
             top = icons.getTop() - verticalInset;
             bottom = icons.getBottom() + verticalInset;
-        } else if (mQsb.getVisibility() == View.VISIBLE && mQsb.getHeight() > 0) {
+        } else if (mQsb != null && mQsb.getVisibility() == View.VISIBLE && mQsb.getHeight() > 0) {
             // Any other search bar is enclosed by the same surface as the dock icons.
             top = Math.min(icons.getTop(), mQsb.getTop()) - verticalInset;
             bottom = Math.max(icons.getBottom(), mQsb.getBottom()) + verticalInset;
@@ -555,7 +583,7 @@ public class Hotseat extends CellLayout implements Insettable {
 
         // Widen the surface just enough that the visible left/right padding matches the visible
         // top/bottom padding, without changing the icon row spacing.
-        int iconCount = Math.max(1, dp.numShownHotseatIcons);
+        int iconCount = Math.max(1, dp.getHotseatProfile().getNumShownIcons());
         int iconSize = dp.getWorkspaceIconProfile().getIconSizePx();
         float cellWidth = icons.getWidth() / (float) iconCount;
         float cellPaddingX = Math.max(0f, (cellWidth - iconSize) / 2f);
@@ -563,11 +591,11 @@ public class Hotseat extends CellLayout implements Insettable {
         float visibleRight = icons.getRight() - cellPaddingX;
         float contentLeft = visibleLeft;
         float contentRight = visibleRight;
-        if (!minimal && mQsb.getVisibility() == View.VISIBLE && mQsb.getHeight() > 0) {
+        if (!minimal && mQsb != null && mQsb.getVisibility() == View.VISIBLE && mQsb.getHeight() > 0) {
             contentLeft = Math.min(contentLeft, mQsb.getLeft());
             contentRight = Math.max(contentRight, mQsb.getRight());
         }
-        float cellPaddingY = Math.max(0f, (dp.hotseatCellHeightPx - iconSize) / 2f);
+        float cellPaddingY = Math.max(0f, (dp.getHotseatProfile().getCellHeightPx() - iconSize) / 2f);
         float verticalVisiblePadding = verticalInset + cellPaddingY;
         float leftLimit = contentLeft - verticalVisiblePadding;
         float rightLimit = getWidth() - contentRight - verticalVisiblePadding;
@@ -595,7 +623,10 @@ public class Hotseat extends CellLayout implements Insettable {
      * Sets the alpha value of just our QSB.
      */
     public void setQsbAlpha(float alpha, @HotseatQsbAlphaId int channelId) {
-        getQsbAlpha(channelId).setValue(alpha);
+        MultiProperty prop = getQsbAlpha(channelId);
+        if (prop != null) {
+            prop.setValue(alpha);
+        }
     }
 
     /** Returns the alpha channel for ShortcutAndWidgetContainer */
@@ -603,14 +634,16 @@ public class Hotseat extends CellLayout implements Insettable {
         return mIconsAlphaChannels.get(channelId);
     }
 
-    /** Returns the alpha channel for Qsb */
+    /** Returns the alpha channel for Qsb, or null if QSB is not present */
+    @Nullable
     public MultiProperty getQsbAlpha(@HotseatQsbAlphaId int channelId) {
-        return mQsbAlphaChannels.get(channelId);
+        return mQsbAlphaChannels != null ? mQsbAlphaChannels.get(channelId) : null;
     }
 
     /**
-     * Returns the QSB inside hotseat
+     * Returns the QSB inside hotseat, or null if QSB is not enabled.
      */
+    @Nullable
     public View getQsb() {
         return mQsb;
     }
@@ -618,7 +651,7 @@ public class Hotseat extends CellLayout implements Insettable {
     @Nullable
     @Override
     public View mapOverItems(ItemOperator op) {
-        if (mQsb != null
+        if (mQsb != null && mQsb.getVisibility() != View.GONE
                 && mQsb.getTag() instanceof ItemInfo info
                 && op.evaluate(info, mQsb)) {
             return mQsb;
@@ -636,14 +669,26 @@ public class Hotseat extends CellLayout implements Insettable {
                 "ALPHA_CHANNEL_TASKBAR_ALIGNMENT",
                 "ALPHA_CHANNEL_PREVIEW_RENDERER",
                 "ALPHA_CHANNEL_TASKBAR_STASH");
-        mQsbAlphaChannels.dump(
-                prefix + "\t",
-                writer,
-                "mQsbAlphaChannels",
-                "ALPHA_CHANNEL_TASKBAR_ALIGNMENT",
-                "ALPHA_CHANNEL_PREVIEW_RENDERER",
-                "ALPHA_CHANNEL_TASKBAR_STASH"
-        );
+        if (mQsbAlphaChannels != null) {
+            mQsbAlphaChannels.dump(
+                    prefix + "\t",
+                    writer,
+                    "mQsbAlphaChannels",
+                    "ALPHA_CHANNEL_TASKBAR_ALIGNMENT",
+                    "ALPHA_CHANNEL_PREVIEW_RENDERER",
+                    "ALPHA_CHANNEL_TASKBAR_STASH"
+            );
+        }
+    }
+
+    // TODO(b/479881252): Determine whether it still makes sense to disallow all instances of
+    //  `SystemDragItemInfo` once `SystemDragController` is supported in all `ActivityContext`s. The
+    //  current assumption is that `SystemDragItemInfo` indicates files dragged from another app.
+    private boolean isSupportedDrag(DropTarget.DragObject d) {
+        return !(HomeScreenFilesUtilsKt.isFileSystemItem(d.dragInfo)
+                || d.dragInfo instanceof LauncherAppWidgetInfo
+                || d.dragInfo instanceof PendingAddWidgetInfo
+                || d.dragInfo instanceof SystemDragItemInfo);
     }
 
 }

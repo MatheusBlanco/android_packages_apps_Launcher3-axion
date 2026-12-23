@@ -47,6 +47,8 @@ import com.android.launcher3.allapps.search.AxSearchHistory;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.popup.PopupContainerWithArrow;
+import com.android.launcher3.secondarydisplay.SecondaryDisplayLauncher;
+import com.android.launcher3.touch.CustomActionsListener;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.Objects;
@@ -266,8 +268,17 @@ public abstract class BaseAllAppsAdapter
          * Returns true if the items represent the same object
          */
         public boolean isSameAs(AdapterItem other) {
-            if (other.viewType != viewType || other.getClass() != getClass()) {
+            if (other == null || other.viewType != viewType || other.getClass() != getClass()) {
                 return false;
+            }
+            if (viewType == VIEW_TYPE_ICON || viewType == VIEW_TYPE_PRIVATE_SPACE_APP_ICON) {
+                if (itemInfo == null || other.itemInfo == null) {
+                    return itemInfo == other.itemInfo;
+                }
+                // Both itemInfo and other.itemInfo are non-null here
+                return Objects.equals(itemInfo.user, other.itemInfo.user)
+                        && Objects.equals(itemInfo.getTargetComponent(),
+                                other.itemInfo.getTargetComponent());
             }
             if (viewType == VIEW_TYPE_FOLDER_ICON) {
                 return Objects.equals(folderInfo, other.folderInfo);
@@ -347,6 +358,7 @@ public abstract class BaseAllAppsAdapter
     protected final LayoutInflater mLayoutInflater;
     protected final OnClickListener mOnIconClickListener;
     protected final OnLongClickListener mOnIconLongClickListener;
+    protected final CustomActionsListener mIconCustomActionsListener;
     protected OnFocusChangeListener mIconFocusListener;
 
     public BaseAllAppsAdapter(ActivityContext activityContext, LayoutInflater inflater,
@@ -357,6 +369,7 @@ public abstract class BaseAllAppsAdapter
 
         mOnIconClickListener = mActivityContext.getItemOnClickListener();
         mOnIconLongClickListener = mActivityContext.getAllAppsItemLongClickListener();
+        mIconCustomActionsListener = mActivityContext.getAllAppsItemCustomActionsListener();
 
         mAdapterProvider = adapterProvider;
     }
@@ -411,7 +424,11 @@ public abstract class BaseAllAppsAdapter
                 });
                 return new ViewHolder(icon);
             case VIEW_TYPE_EMPTY_SEARCH:
-                return new ViewHolder(mLayoutInflater.inflate(R.layout.all_apps_empty_search,
+                return new ViewHolder(mLayoutInflater.inflate(
+                        mActivityContext instanceof SecondaryDisplayLauncher sdl
+                                && sdl.isOnlyAppDrawer()
+                                ? R.layout.all_apps_empty_search_workspace
+                                : R.layout.all_apps_empty_search,
                         parent, false));
             case VIEW_TYPE_ALL_APPS_DIVIDER, VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER:
                 return new ViewHolder(mLayoutInflater.inflate(
@@ -550,8 +567,15 @@ public abstract class BaseAllAppsAdapter
     }
 
     private BubbleTextView getIconOnCreateSetup(ViewGroup parent) {
-        int layout = mActivityContext.getDeviceProfile().inv.enableTwoLinesInAllApps
-                ? R.layout.all_apps_icon_twoline : R.layout.all_apps_icon;
+        boolean twoLines = mActivityContext.getDeviceProfile().inv.enableTwoLinesInAllApps;
+        int layout;
+        if (mActivityContext instanceof SecondaryDisplayLauncher sdl && sdl.isOnlyAppDrawer()) {
+            layout = twoLines
+                    ? R.layout.all_apps_icon_workspace_twoline
+                    : R.layout.all_apps_icon_workspace;
+        } else {
+            layout = twoLines ? R.layout.all_apps_icon_twoline : R.layout.all_apps_icon;
+        }
         BubbleTextView icon = (BubbleTextView) mLayoutInflater.inflate(
                 layout, parent, false);
         icon.setLongPressTimeoutFactor(1f);
@@ -561,6 +585,7 @@ public abstract class BaseAllAppsAdapter
             mOnIconClickListener.onClick(v);
         });
         icon.setOnLongClickListener(mOnIconLongClickListener);
+        icon.setCustomActionsListener(mIconCustomActionsListener);
         // Ensure the all apps icon height matches the workspace icons in portrait mode.
         icon.getLayoutParams().height =
                 mActivityContext.getDeviceProfile().getAllAppsProfile().getCellHeightPx();

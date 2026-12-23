@@ -18,7 +18,6 @@ package com.android.launcher3.views;
 import static android.view.Gravity.LEFT;
 
 import static com.android.app.animation.Interpolators.LINEAR;
-import static com.android.launcher3.Utilities.getFullDrawable;
 import static com.android.launcher3.Utilities.mapToRange;
 import static com.android.launcher3.graphics.PreloadIconDelegate.newPendingIcon;
 import static com.android.launcher3.icons.BitmapInfo.FLAG_CUSTOM_SHAPE;
@@ -35,7 +34,6 @@ import android.graphics.drawable.Drawable;
 import android.os.CancellationSignal;
 import android.util.AttributeSet;
 import android.util.Log;
-import android.util.Pair;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
@@ -56,6 +54,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.folder.FolderIcon;
+import com.android.launcher3.graphics.IconLoader;
 import com.android.launcher3.graphics.PreloadIconDelegate;
 import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.icons.IconNormalizer;
@@ -100,10 +99,10 @@ public class FloatingIconView extends FrameLayout implements
     private float mAppOpenIconAlpha = 1f;
 
     // A view whose visibility should update in sync with mOriginalIcon.
-    private @Nullable AsyncView mMatchVisibilityView;
+    private @Nullable AsyncView<View> mMatchVisibilityView;
 
     // A view that will fade out as the animation progresses.
-    private @Nullable AsyncView mFadeOutView;
+    private @Nullable AsyncView<View> mFadeOutView;
 
     private View mOriginalIcon;
     private RectF mPositionOut;
@@ -224,8 +223,9 @@ public class FloatingIconView extends FrameLayout implements
         // The alpha goes from 1 to 0 when progress is 0 and 0.15 respectively.
         // This value minimizes view display time while still allowing the view to fade out.
         if (mFadeOutView != null) {
-            mFadeOutView.postAlpha(
-                    1 - Math.min(1f, mapToRange(progress, 0, 0.15f, 0, 1, LINEAR)));
+            mFadeOutView.postCallback((view) -> {
+                view.setAlpha(1 - Math.min(1f, mapToRange(progress, 0, 0.15f, 0, 1, LINEAR)));
+            });
         }
     }
 
@@ -367,18 +367,20 @@ public class FloatingIconView extends FrameLayout implements
         } else {
             int width = (int) pos.width();
             int height = (int) pos.height();
-            Pair<AdaptiveIconDrawable, Drawable> fullIcon = null;
+            IconLoader.Result fullIcon = null;
             if (supportsAdaptiveIcons) {
                 boolean shouldThemeIcon = (btvIcon instanceof FastBitmapDrawable fbd)
                         && fbd.isCreatedForTheme();
-                fullIcon = getFullDrawable(l, info, width, height, shouldThemeIcon);
+                fullIcon = l.getActivityComponent().getIconLoader().getFullDrawable(
+                        info, width, height, shouldThemeIcon);
             } else if (!(originalView instanceof BubbleTextView) && !disableAdaptive) {
-                fullIcon = getFullDrawable(l, info, width, height, true /* shouldThemeIcon */);
+                fullIcon = l.getActivityComponent().getIconLoader().getFullDrawable(
+                        info, width, height, true /* shouldThemeIcon */);
             }
 
             if (fullIcon != null) {
-                drawable = fullIcon.first;
-                badge = fullIcon.second;
+                drawable = fullIcon.icon;
+                badge = fullIcon.badge;
             } else {
                 drawable = btvIcon;
             }
@@ -594,7 +596,12 @@ public class FloatingIconView extends FrameLayout implements
             updateViewsVisibility(false  /* isVisible */);
         }
         if (mFadeOutView != null) {
-            mFadeOutView.postForceHideDotRingAsFloatingIconViewCompanion(true);
+            mFadeOutView.postCallback((view -> {
+                if (view instanceof FloatingIconViewCompanion v) {
+                    v.setForceHideDot(true);
+                    v.setForceHideRing(true);
+                }
+            }));
         }
     }
 
@@ -695,7 +702,7 @@ public class FloatingIconView extends FrameLayout implements
      * @param isOpening True if this view replaces the icon for app open animation.
      */
     public static FloatingIconView getFloatingIconView(Launcher launcher, View originalView,
-            @Nullable AsyncView visibilitySyncView, @Nullable AsyncView fadeOutView,
+            @Nullable AsyncView<View> visibilitySyncView, @Nullable AsyncView<View> fadeOutView,
             boolean hideOriginal, RectF positionOut, boolean isOpening) {
         final DragLayer dragLayer = launcher.getDragLayer();
         ViewGroup parent = (ViewGroup) dragLayer.getParent();
@@ -737,8 +744,13 @@ public class FloatingIconView extends FrameLayout implements
             view.mEndRunnable = null;
 
             if (view.mFadeOutView != null) {
-                view.mFadeOutView.postAlpha(1f);
-                view.mFadeOutView.postForceHideDotRingAsFloatingIconViewCompanion(false);
+                view.mFadeOutView.postCallback((foundView -> {
+                    foundView.setAlpha(1f);
+                    if (foundView instanceof FloatingIconViewCompanion v) {
+                        v.setForceHideDot(false);
+                        v.setForceHideRing(false);
+                    }
+                }));
             }
 
             if (hideOriginal) {
@@ -764,7 +776,15 @@ public class FloatingIconView extends FrameLayout implements
             setPropertiesVisible(mOriginalIcon, isVisible);
         }
         if (mMatchVisibilityView != null) {
-            mMatchVisibilityView.postVisibilityAsFloatingIconViewCompanion(isVisible);
+            mMatchVisibilityView.postCallback(view -> {
+                if (view instanceof FloatingIconViewCompanion v) {
+                    v.setIconVisible(isVisible);
+                    v.setForceHideDot(!isVisible);
+                    v.setForceHideRing(!isVisible);
+                } else {
+                    view.setVisibility(isVisible ? View.VISIBLE : View.INVISIBLE);
+                }
+            });
         }
     }
 

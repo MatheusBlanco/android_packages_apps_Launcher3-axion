@@ -35,10 +35,10 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.pm.InstallSessionHelper
 import com.android.launcher3.provider.RestoreDbTask
-import com.android.launcher3.provider.RestoreDbTask.FIRST_LOAD_AFTER_RESTORE_KEY
+import com.android.launcher3.popup.ui.ExpandedSection
+import com.android.launcher3.provider.RestoreDbTask.Companion.FIRST_LOAD_AFTER_RESTORE_KEY
 import com.android.launcher3.settings.SettingsActivity
 import com.android.launcher3.util.DaggerSingletonObject
-import com.android.launcher3.util.DisplayController
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONException
@@ -402,6 +402,36 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getLauncherPrefs)
 
         @JvmStatic fun get(context: Context): LauncherPrefs = INSTANCE.get(context)
+
+        const val ENABLE_TWO_LINE_TOGGLE_KEY: String = "pref_enable_two_line_toggle"
+        @JvmField
+        val ENABLE_TWOLINE_ALLAPPS_TOGGLE =
+            backedUpItem(ENABLE_TWO_LINE_TOGGLE_KEY, false)
+        @JvmField val ALLAPPS_THEMED_ICONS = backedUpItem("pref_allapps_themed_icons", false)
+        @JvmField val DRAWER_OPEN_KEYBOARD = backedUpItem("pref_drawer_open_keyboard", false)
+        @JvmField val SHOW_DESKTOP_LABELS = backedUpItem("pref_desktop_show_labels", true)
+        @JvmField val SHOW_DRAWER_LABELS = backedUpItem("pref_drawer_show_labels", true)
+        @JvmField val SLEEP_GESTURE = backedUpItem("pref_sleep_gesture", false)
+        @JvmField
+        val EXPANDED_POPUP_MENU_SECTION =
+            backedUpItem("pref_expanded_popup_menu", ExpandedSection.SYSTEM)
+        @JvmField val WORKSPACE_LOCK = backedUpItem("pref_workspace_lock", false)
+        @JvmField val WORKSPACE_ITEMS_LABEL_HIDDEN =
+            backedUpItem("pref_workspace_items_label_hidden", false)
+        @JvmField val SHOW_HOTSEAT_QSB = backedUpItem("pref_show_hotseat_qsb", false)
+        @JvmField val SELECT_TIP_SEEN = backedUpItem("launcher.select_tip_seen", false)
+        @JvmField val ALLOW_ROTATION = backedUpItem("pref_allowRotation", true)
+        const val COMPOSITION_TRACING_PREF_KEY = "pref_enable_composition_tracing"
+        @JvmField val ENABLE_COMPOSITION_TRACING =
+            backedUpItem(COMPOSITION_TRACING_PREF_KEY, false)
+        @JvmStatic
+        fun isHotseatQsbEnabled(context: Context): Boolean {
+            return try {
+                get(context).get(SHOW_HOTSEAT_QSB)
+            } catch (ignored: IllegalStateException) {
+                true
+            }
+        }
 
         const val TASKBAR_PINNING_KEY = "TASKBAR_PINNING_KEY"
         const val TASKBAR_PINNING_DESKTOP_MODE_KEY = "TASKBAR_PINNING_DESKTOP_MODE_KEY"

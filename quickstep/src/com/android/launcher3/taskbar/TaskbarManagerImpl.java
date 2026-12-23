@@ -533,15 +533,16 @@ public class TaskbarManagerImpl {
             if (!initialized[0]) {
                 initialized[0] = true;
                 lastValue[0] = v;
-                return;
+                return null;
             }
             if (v != lastValue[0]) {
                 lastValue[0] = v;
                 getTaskbarUiThread().execute(() -> {
-                    debugTaskbarManager("Restarting process due to setting change: " + uri);
+                    debugTaskbarManager("Restarting process due to setting change: " + uri, android.util.Log.INFO);
                     System.exit(0);
                 });
             }
+            return null;
         });
         cleanupTasks.addCloseable(getTaskbarUiThread(), closeable);
     }

@@ -99,6 +99,15 @@ interface IModelWriter {
     @Deprecated("Temporary interface for ui notification")
     fun getNotifier(): LauncherUiStateNotifier
 
+    /** Starts buffering delete transactions for an undoable delete. */
+    fun prepareToUndoDelete() {}
+
+    /** Commits buffered delete transactions. */
+    fun commitDelete() {}
+
+    /** Aborts buffered delete transactions and reloads the model. */
+    fun abortDelete() {}
+
     // The following methods are deprecated and will be removed once all clients are migrated
     // to the new transactional API. They are kept for now to ensure a safe, incremental rollout.
     fun addOrMoveItemInDatabase(
