@@ -67,6 +67,7 @@ import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
 import com.android.launcher3.widget.PendingAppWidgetHostView
+import com.android.launcher3.widget.resize.AppWidgetResizeFrameCompose
 import com.android.launcher3.widget.util.WidgetSizeHandler.Companion.updateSizeRanges
 import kotlin.math.abs
 import kotlin.math.max
@@ -1552,6 +1553,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             if (widget == null || widget.parent == null) return
 
             val activityContext = cellLayout.mActivity
+
+            if (Flags.fixWidgetSinglePtrResize()) {
+                AppWidgetResizeFrameCompose.show(activityContext, widget, cellLayout)
+                return
+            }
+
             val dragLayer = activityContext.dragLayer as DragLayer
 
             closeAllOpenViewsExcept(activityContext, TYPE_ACTION_POPUP)

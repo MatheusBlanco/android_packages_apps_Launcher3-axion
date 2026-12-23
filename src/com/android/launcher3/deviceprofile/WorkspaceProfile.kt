@@ -26,6 +26,7 @@ import com.android.launcher3.DeviceProfile
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.getIconSizeWithOverlap
+import com.android.launcher3.Utilities.getIconVisibleSizePx
 import com.android.launcher3.Utilities.getNormalizedIconDrawablePadding
 import com.android.launcher3.deviceprofile.WorkspaceProfileNonResponsiveFactory.createWorkspaceProfileNonResponsive
 import com.android.launcher3.responsive.CalculatedCellSpec
@@ -211,6 +212,27 @@ data class WorkspaceProfile(
     companion object Factory {
 
         const val MIN_WIDGET_PADDING_DP: Float = 6f
+
+        fun calculateWidgetPadding(
+            cellSize: Point,
+            iconSizePx: Int,
+            cellLayoutBorderSpacePx: Point,
+            metrics: DisplayMetrics,
+        ): Rect {
+            // Match the horizontal inset of the workspace icon/folder cards so widgets line up
+            // with the icons on the same grid.
+            val iconInsetX = max(0, (cellSize.x - getIconVisibleSizePx(iconSizePx)) / 2)
+            val minSpacing: Float = ResourceUtils.pxFromDp(MIN_WIDGET_PADDING_DP, metrics).toFloat()
+            val horizontalPadding =
+                max(iconInsetX, max(0f, minSpacing - cellLayoutBorderSpacePx.x).roundToInt())
+            val verticalPadding = max(0f, minSpacing - cellLayoutBorderSpacePx.y).roundToInt()
+            return Rect(
+                horizontalPadding,
+                verticalPadding,
+                horizontalPadding,
+                verticalPadding,
+            )
+        }
 
         // TODO: the first time we use this, cellLayoutPadding and totalWorkspacePadding are zero
         // but it doesn't make sense to do that, and other variables depend on those values, we need
@@ -507,17 +529,13 @@ data class WorkspaceProfile(
                 )
 
             // Update widget padding:
-            val minSpacing: Float = ResourceUtils.pxFromDp(MIN_WIDGET_PADDING_DP, metrics).toFloat()
-            val widgetPadding = Rect()
-            if (cellLayoutBorderSpacePx.x < minSpacing || cellLayoutBorderSpacePx.y < minSpacing) {
-                widgetPadding.right = max(0f, minSpacing - cellLayoutBorderSpacePx.x).roundToInt()
-
-                widgetPadding.left = widgetPadding.right
-                widgetPadding.bottom = max(0f, minSpacing - cellLayoutBorderSpacePx.y).roundToInt()
-                widgetPadding.top = widgetPadding.bottom
-            } else {
-                widgetPadding.setEmpty()
-            }
+            val widgetPadding =
+                calculateWidgetPadding(
+                    cellSize = cellSize,
+                    iconSizePx = iconSizePx,
+                    cellLayoutBorderSpacePx = cellLayoutBorderSpacePx,
+                    metrics = metrics,
+                )
 
             return WorkspaceProfile(
                 // Workspace icons

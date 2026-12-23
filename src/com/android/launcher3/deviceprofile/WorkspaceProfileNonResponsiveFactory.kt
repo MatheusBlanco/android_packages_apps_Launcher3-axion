@@ -30,6 +30,7 @@ import com.android.launcher3.Utilities.getNormalizedIconDrawablePadding
 import com.android.launcher3.Utilities.pxFromSp
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateCellSize
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateHotseatBarSizePx
+import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateWidgetPadding
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.insetPadding
 import com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE
 import com.android.launcher3.testing.shared.ResourceUtils.pxFromDp
@@ -676,15 +677,25 @@ object WorkspaceProfileNonResponsiveFactory {
 
         // We also need to update WorkspacePadding and CellLayoutPadding, keeping it in a
         // different method to make it easier to keep track
-        return workspaceProfile.recalculateWorkspacePadding(
-            isVerticalLayout,
-            isSeascape,
-            inv.isFixedLandscape,
-            isScalableGrid,
-            hotseatProfile,
-            deviceProperties,
-            res,
-            inv,
+        val updatedProfile =
+            workspaceProfile.recalculateWorkspacePadding(
+                isVerticalLayout,
+                isSeascape,
+                inv.isFixedLandscape,
+                isScalableGrid,
+                hotseatProfile,
+                deviceProperties,
+                res,
+                inv,
+            )
+        return updatedProfile.copy(
+            widgetPadding =
+                calculateWidgetPadding(
+                    cellSize = updatedProfile.cellSize,
+                    iconSizePx = updatedProfile.iconSizePx,
+                    cellLayoutBorderSpacePx = updatedProfile.cellLayoutBorderSpacePx,
+                    metrics = metrics,
+                )
         )
     }
 }

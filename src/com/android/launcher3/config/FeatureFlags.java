@@ -52,7 +52,7 @@ public final class FeatureFlags {
      */
     // TODO(Block 6): Clean up flags
     public static final BooleanFlag MULTI_SELECT_EDIT_MODE = getDebugFlag(270709220,
-            "MULTI_SELECT_EDIT_MODE", DISABLED, "Enable new multi-select edit mode "
+            "MULTI_SELECT_EDIT_MODE", ENABLED, "Enable new multi-select edit mode "
                     + "for home screen");
 
     public static final BooleanFlag SECONDARY_DRAG_N_DROP_TO_PIN = getDebugFlag(270395140,
